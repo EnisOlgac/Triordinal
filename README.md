@@ -14,7 +14,7 @@ Triordinal encodes the topology of directed trees and graphs by linear orders. I
 | DList: list with rational positions | `triordinal-dlist` (`triordinal.dlist`) | `Triordinal.DList` | nothing | MIT |
 | DTree: directed trees | `triordinal-dtree` (`triordinal.dtree`) | `Triordinal.DTree` | DList | MIT |
 | DTree Explorer: watch the encoding, edge by edge | `triordinal-dtree-explorer` (`dtree_explorer`) | — | DTree | MIT |
-| DGraph: directed graphs (planned) | `triordinal-dgraph` (`triordinal.dgraph`) | `Triordinal.DGraph` | DList | to be decided |
+| DGraph: directed graphs (planned) | `triordinal-dgraph` (`triordinal.dgraph`) | `Triordinal.DGraph` | DList | AGPL-3.0 or a commercial license |
 | [ScopedDictionary](https://github.com/EnisOlgac/Triordinal.ScopedDictionary): tokens with CTG ids, the structure kept by DTree | `triordinal-scoped-dictionary` (`triordinal.scoped_dictionary`) | `Triordinal.ScopedDictionary` | DTree | AGPL-3.0 or a commercial license |
 
 DTree and DGraph do not depend on each other; both build on DList only. ScopedDictionary (version 1.0.0) lives in a repository of its own, [EnisOlgac/Triordinal.ScopedDictionary](https://github.com/EnisOlgac/Triordinal.ScopedDictionary), and takes DTree and DList from PyPI and NuGet.
