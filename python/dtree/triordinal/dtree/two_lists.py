@@ -61,6 +61,7 @@ from functools import cmp_to_key
 from typing import Dict, Iterable, Iterator, List, Optional
 
 from triordinal.dlist import SINK, SOURCE, DList, _Cell
+from triordinal.dtree.walk import Walker, search
 
 
 class DNode:
@@ -418,6 +419,25 @@ class DTree:
     def _in(self, p: DNode, x: DNode) -> bool:
         """x is p or lies in p's subtree."""
         return x is p or self._reach(p, x)
+
+    # -- walking along Q1 -------------------------------------------------------------------------
+    def walk(self, start=None) -> "Walker":
+        """A walker standing at ``start`` (default: the root): moves along Q1 with next, prev,
+        skip (past a whole block: one jump past the closing cell) and up. Closing cells are
+        passed over. See ``triordinal.dtree.walk``."""
+        if start is None:
+            root = self.root
+            n = None if root is None else self._node(root)
+        else:
+            n = self._node(start)
+        cell = self._q1.first if n is None else n.c1
+        return Walker(self, cell, self._q1.first, self._q1.last, lambda h: (h.e1 or h.c1).next, lambda h: h.c1)
+
+    def search(self, start=None, holds=None, accept=None) -> Iterator[str]:
+        """The navigated walk from ``start`` (default: the root): the vertices of its block where
+        ``accept(handle)`` is true, in Q1 order, entering a block only if ``holds(handle)`` is true;
+        every other block is skipped whole. See ``triordinal.dtree.walk``."""
+        return search(self, start, holds, accept)
 
     def next_in_q1(self, node) -> Optional[str]:
         """The node after ``node`` in Q1, as a name, or None after the last node. Q1 is the
