@@ -521,6 +521,36 @@ namespace DirectedTrees {
 
         public override string ToString() => _q.ToString();
 
+        // -- walking along Q1 ---------------------------------------------------------------------
+
+        /// <summary>A walker standing at the root: moves along Q1 with Next, Prev, Skip and Up.</summary>
+        public Walker<DNode> Walk() => WalkFrom(_root);
+
+        /// <summary>A walker standing at the vertex called start.</summary>
+        public Walker<DNode> Walk(string start) => WalkFrom(Require(start));
+
+        /// <summary>A walker standing at the vertex start.</summary>
+        public Walker<DNode> Walk(DNode start) => WalkFrom(Own(start));
+
+        private Walker<DNode> WalkFrom(DNode? n) =>
+            new(n == null ? _q.FirstCell : n.C, _q.FirstCell, _q.LastCell, Delimiter, h => h.C, h => h.Up);
+
+        /// <summary>
+        /// The navigated walk from the root: the vertices where accept is true, in Q1 order, entering
+        /// a block only if holds is true (both default to always true); every other block is skipped
+        /// whole. Holds can be any test on a handle, e.g. <c>VMax(candidates).ReachesSome</c>.
+        /// </summary>
+        public IEnumerable<string> Search(Func<DNode, bool>? holds = null, Func<DNode, bool>? accept = null) =>
+            Walker<DNode>.Search(Walk(), holds, accept);
+
+        /// <summary>The navigated walk within the block of the vertex called start.</summary>
+        public IEnumerable<string> Search(string start, Func<DNode, bool>? holds = null, Func<DNode, bool>? accept = null) =>
+            Walker<DNode>.Search(Walk(start), holds, accept);
+
+        /// <summary>The navigated walk within the block of the vertex start.</summary>
+        public IEnumerable<string> Search(DNode start, Func<DNode, bool>? holds = null, Func<DNode, bool>? accept = null) =>
+            Walker<DNode>.Search(Walk(start), holds, accept);
+
         // -- and/or queries: constructed nodes, built for the query at hand ---------------------------
 
         public VMin VMin(IEnumerable<string> nodes) => new(this, nodes.Select(Require));

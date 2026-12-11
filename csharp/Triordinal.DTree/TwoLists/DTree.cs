@@ -458,6 +458,42 @@ namespace DirectedTrees.TwoLists {
 
         // -- accessors -------------------------------------------------------------
 
+        // -- walking along Q1 ---------------------------------------------------------------------
+
+        /// <summary>
+        /// A walker standing at the root: moves along Q1 with Next, Prev, Skip (one jump past the
+        /// closing cell) and Up; closing cells are passed over.
+        /// </summary>
+        public Walker<DNode> Walk() => WalkFrom(RootNode);
+
+        /// <summary>A walker standing at the vertex called start.</summary>
+        public Walker<DNode> Walk(string start) => WalkFrom(Require(start));
+
+        /// <summary>A walker standing at the vertex start.</summary>
+        public Walker<DNode> Walk(DNode start) {
+            Own(start);
+            return WalkFrom(start);
+        }
+
+        private Walker<DNode> WalkFrom(DNode? n) =>
+            new(n == null ? _q1.FirstCell : n.C1, _q1.FirstCell, _q1.LastCell, h => (h.E1 ?? h.C1).Next!, h => h.C1, h => h.Parent);
+
+        /// <summary>
+        /// The navigated walk from the root: the vertices where accept is true, in Q1 order, entering
+        /// a block only if holds is true (both default to always true); every other block is skipped
+        /// whole. Holds can be any test on a handle, e.g. <c>VMax(candidates).MayReachSome</c>.
+        /// </summary>
+        public IEnumerable<string> Search(Func<DNode, bool>? holds = null, Func<DNode, bool>? accept = null) =>
+            Walker<DNode>.Search(Walk(), holds, accept);
+
+        /// <summary>The navigated walk within the block of the vertex called start.</summary>
+        public IEnumerable<string> Search(string start, Func<DNode, bool>? holds = null, Func<DNode, bool>? accept = null) =>
+            Walker<DNode>.Search(Walk(start), holds, accept);
+
+        /// <summary>The navigated walk within the block of the vertex start.</summary>
+        public IEnumerable<string> Search(DNode start, Func<DNode, bool>? holds = null, Func<DNode, bool>? accept = null) =>
+            Walker<DNode>.Search(Walk(start), holds, accept);
+
         public string? Root => RootNode?.Name;
         public DNode? RootNode => _source.Kids is { Count: > 0 } k ? k[0] : null;
         public string Source => Marker.Source;
