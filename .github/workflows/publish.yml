@@ -60,6 +60,10 @@ jobs:
         with:
           packages-dir: dist
           skip-existing: true    # a rerun skips packages already on PyPI
+          # Without attestations: for 3.2.0 the signing service (Sigstore's log) answered 500 on
+          # every attempt for triordinal-dtree. The packages are the same; only the signed
+          # provenance record is missing. Set back to the default (true) once it works again.
+          attestations: false
 
   nuget:
     runs-on: ubuntu-latest
