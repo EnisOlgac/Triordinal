@@ -2,6 +2,17 @@
 
 All versions are archived on Zenodo, each with its own DOI: Triordinal from 2.0.0 under doi:10.5281/zenodo.23760809, DTree 1.0.0 to 1.8.0 under doi:10.5281/zenodo.23395710.
 
+## 3.2.0
+
+**Walking along the tree.** All packages move to 3.2.0; `triordinal-dtree` 3.2.0 needs `triordinal-dlist` 3.2.0.
+
+- New in DTree 3.0, EulerTree and DTree 2.x, Python and C#: `walk(start)` (C# `Walk`), a cursor on Q1 that the user moves: `next`, `prev`, `skip` (past a whole block), `up`; and `search(start, holds, accept)`, the navigated walk that enters a vertex's block only if the goal may lie in it and skips every other block whole. Q1 is built once and stays; a walk is an iteration on it, not a chain rebuilt for each question (Enis Olgac: being able to iterate along the tree while keeping the eyes on the goal is, next to containment, the feature that sets the encoding apart).
+- The walker carries the ends of the blocks it has entered, so `next` and `skip` cost O(1) amortized along a walk, without climbing to a delimiter (DTree 3.0) or passing closing cells (EulerTree, DTree 2.x). A goal given as a constructed node (`search(holds=tree.vmax(goals))`, C# `Search(tree.VMax(goals))`) is followed with one pointer, O(1) amortized per step. A first version recomputed block ends at every step and lost to a plain walk on deep trees; Enis Olgac insisted that the advantage must show in the complexity.
+- DList: a count of structural changes (`changes`, internal in C#), so that a walker notices when the tree changed and computes the ends it needs again. No change to positions or to the public API.
+- New benchmark `python -m triordinal.dtree.bench_walk`: the moves, and searches from the root, navigated against a walk over every vertex and a copy of Q1. Its main case is a tree built on purpose (ten kids per vertex over four levels), as decision trees are; random trees, combs and stars are kept for comparison (Enis Olgac: a random tree is not the fair object of comparison). In the hierarchy, Python: one path 35 µs (41 vertices visited) against 3,155 µs blind and 479 µs for the copy.
+- New page [`docs/walking.md`](docs/walking.md): the API, guidance on choosing (is there something to prune; is the target known; the goal as a constructed node; the variant), measurements. The choice is the user's.
+- Tests: every move against Q1, `subtree`, `get_parent` and `can_reach`, long random sequences of moves, the search with a test, with a constructed goal and with a set of kept vertices against a brute force, after changes, and a walker used after the tree changed; Python and C# (`WalkerTests.cs`).
+
 ## 3.1.0
 
 **The DTree Explorer joins Triordinal.** All packages move to 3.1.0; DList and DTree are unchanged.

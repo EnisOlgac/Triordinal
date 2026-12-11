@@ -57,6 +57,8 @@ DTree 3.0 is not compatible with 2.x. The earlier encodings remain in the packag
 | `VMin`, `VMax`, `UMin`, `UMax` (of nodes) | `vmin`, `vmax`, `umin`, `umax` |
 | `ReachesAll`, `ReachesSome` | `reaches_all`, `reaches_some` |
 | `ReachedByAll`, `ReachedBySome`, `Covering` | `reached_by_all`, `reached_by_some`, `covering` |
+| `Walk(start)`: `Next`, `Prev`, `Skip`, `Up`, `Node`, `Handle` | `walk(start=None)`: `next`, `prev`, `skip`, `up`, `node`, `handle` |
+| `Search(start, holds, accept)`, `Search(start, goal, accept)` | `search(start=None, holds=None, accept=None)`; `holds` a test or a constructed node |
 | `RenumberCount` | `renumber_count` |
 
 ## Semantics
@@ -87,6 +89,7 @@ The benchmarks come with the package, so you can measure on your own machine:
 python -m triordinal.dtree.bench3           # DTree 3.0 against DTree 2.x and EulerTree
 python -m triordinal.dtree.bench3 --quick   # a few seconds
 python -m triordinal.dtree.bench            # the benchmarks of DTree 2.x and EulerTree (see 2.4.2)
+python -m triordinal.dtree.bench_walk       # the walker and the navigated search (see docs/walking.md)
 ```
 
 `bench3` prints Markdown tables: building and querying random, chain, star and reading-order trees; how often each step of the query cascade decides; the review pattern (a chain grown at the bottom, a child near the top); kids appended under the middle of a chain; random moves; and memory per node. Each timing is the best of three runs, after `gc.collect()`.

@@ -1,0 +1,92 @@
+# Walking Along the Tree: the Navigated Search
+
+*New in 3.2.0, in DTree 3.0, EulerTree and DTree 2.x (two lists), Python and C#.*
+
+Q1 is built once and stays. A walk is an iteration on it: a cursor that stands on a vertex's cell and follows the links, forward or backward, into a block or past it. Nothing is copied and no chain is built; each walk goes along Q1 anew. At every step the user can ask where the goal lies and choose the next move, so the vertices along the way are selected by the goal. Containment (the block of a vertex is its subtree) is one feature of the encoding; iterating along the tree while keeping the eyes on the goal is the other.
+
+## The walker
+
+`tree.walk(start)` (C# `Walk(start)`) gives a walker standing at `start`, the root by default.
+
+| C# | Python | |
+|---|---|---|
+| `Walk()`, `Walk(string)`, `Walk(DNode)` | `walk(start=None)` | a walker at the root or at `start` |
+| `string? Next()` | `next()` | one step forward in Q1: into the first kid, or past the block if there is none |
+| `string? Prev()` | `prev()` | one step backward in Q1 |
+| `string? Skip()` | `skip()` | past the current vertex's whole block: its subtree is never visited |
+| `string? Up()` | `up()` | to the parent; null (`None`) at the root, where the walker stays |
+| `string? Node`, `DNode? Handle` | `node`, `handle` | where the walker stands; null before the first or after the last vertex |
+| `foreach (var v in walker)` | `for v in walker` | the vertices from the walker's place to the end of Q1 |
+
+The walker carries the ends of the blocks it has entered: entering a block adds the end of the new one, which is known from the right sibling or from the parent's end; leaving a block drops it. `Next` and `Skip` therefore cost O(1) amortized along a walk, without climbing to a delimiter (DTree 3.0) and without passing closing cells (EulerTree, DTree 2.x). Where an end is not known yet (the first move of a walker put on a vertex, or after `Prev`), it is computed once from the tree. A walker stays valid while the tree changes, as long as the vertex it stands on is not deleted: it notices the change and computes the ends it needs again.
+
+## The navigated search
+
+`tree.search(start, holds, accept)` (C# `Search(start, holds, accept)`) walks start's block (start included) and yields, in Q1 order, the vertices where `accept` is true. It enters a vertex's block only if `holds` is true for that vertex; every other block is skipped as a whole. A vertex is visited exactly when `holds` is true for every vertex on its path from start. Both default to always true, which gives the blind walk.
+
+The goal can be given in two ways:
+
+- **As a constructed node:** `tree.search(holds=tree.vmax(goals))` in Python, `Search(tree.VMax(goals), accept)` in C#. A block is entered exactly when it contains a goal, its own vertex included. The goals are kept in Q1 order and the walk only moves forward, so one pointer follows the walk; with the end of the block known to the walker, each step costs O(1) amortized.
+- **As a test on a vertex:** any function of a handle: the answers given so far in a decision tree, an attribute, `tree.can_reach(h, x)`. Its cost is added at every vertex visited. A test that looks up the end of a block in the tree itself (as `VMax.ReachesSome` does) brings back the climb that the walker avoids: on a comb of 20,000 vertices, 1.46 s against 5.9 ms with the constructed goal (DTree 3.0, Python).
+
+## Choosing
+
+The choice is the user's, and so is the responsibility for it. As a guide:
+
+1. **Is there something to prune?** The navigated search pays off when the goal rules out branches: answers to questions in a decision tree, attributes shared within a hierarchy, a set of targets that lie together. If every vertex has to be looked at anyway, the tree is not what the task needs; iterate Q1 directly (`q1`, or the blind walk).
+2. **Is the target known?** If the goal is a known vertex, walk its ancestry with the parent links (`path_to_root`, `up`): that is a lookup, not a search, and costs its depth. The navigated search is for goals that are conditions.
+3. **Can the goal be given as a constructed node?** Then give it so: it is the cheapest form. A test on single vertices is the general form, at its own cost per vertex.
+4. **Which variant?** All three walk and search alike. DTree 3.0 is the smallest and the fastest to build; a walker put on a deep vertex in a long chain computes its first end by climbing, once. EulerTree and DTree 2.x keep closing cells and so find any block's end in one step, at more memory per vertex. See the [README](../README.md#comparison-with-prior-art) for building, queries and memory.
+
+## Measurements
+
+`python -m triordinal.dtree.bench_walk` (`--quick` for a few seconds). A search from the root, in µs per search, Python 3.13, best of three. Navigated means with a constructed goal; the blind walk visits every vertex; the chained form copies Q1 into a list and picks the goals out.
+
+The main case is a tree built on purpose, as a decision tree or a taxonomy is: every vertex of the first four levels has ten kids, 11,111 vertices. The goals: one path (one answer per level), a group (the 100 leaves that share two answers, at levels 1 and 3), and 10 scattered vertices.
+
+| goals | variant | navigated | visited | blind walk | chained (Q1 copy) |
+|---|---|---|---|---|---|
+| path (1) | DTree 3.0 | 35 | 41 | 3,155 | 479 |
+| group (100) | DTree 3.0 | 95 | 221 | 3,326 | 497 |
+| scattered (10) | DTree 3.0 | 103 | 251 | 3,379 | 505 |
+| path (1) | EulerTree | 32 | 41 | 3,404 | 519 |
+| group (100) | EulerTree | 114 | 221 | 3,488 | 535 |
+| scattered (10) | EulerTree | 113 | 251 | 3,446 | 542 |
+| path (1) | DTree 2.x | 33 | 41 | 3,448 | 521 |
+| group (100) | DTree 2.x | 128 | 221 | 3,477 | 552 |
+| scattered (10) | DTree 2.x | 125 | 251 | 4,431 | 733 |
+
+In a random tree of 20,000 vertices, 10 scattered goals: 218 to 267 µs navigated (382 visited) against 9,238 to 11,075 blind and 1,832 to 2,929 chained.
+
+Limit cases, where there is nothing to prune (20,000 vertices, 10 scattered goals): in a comb (a spine with a leaf at every spine vertex) the navigated search visits 16,318 vertices in 5.9 to 7.5 ms, in a star all 20,000 in 6.2 to 6.4 ms; the blind walk takes 6.4 to 8.2 ms, the Q1 copy 1.2 to 2.0 ms. Here a tight copy loop wins by a constant factor; the guide's first point applies.
+
+A single step, in µs: `next` along a walk 0.3 to 0.6 per vertex, `up` 0.2 to 1.5. `skip` from a walker just put on a vertex costs about 1 to 2 in the hierarchy, random and star trees; in the comb it includes computing that vertex's first end (98 to 285).
+
+## Example
+
+```python
+from triordinal.dtree import DTree
+
+t = DTree("Q")
+t.insert("start", "indoor")
+t.insert("start", "outdoor")
+t.insert("indoor", "reading")
+t.insert("indoor", "cooking")
+t.insert("outdoor", "hiking")
+t.insert("outdoor", "cycling")
+
+# the walker: forward, past a block, up
+w = t.walk()
+w.next()          # 'indoor'
+w.skip()          # 'outdoor': indoor's block is passed whole
+w.next()          # 'hiking'
+w.up()            # 'outdoor'
+
+# the navigated search: only the blocks that contain a goal are entered
+goals = ["cycling"]
+list(t.search(holds=t.vmax(goals), accept=lambda h: h.name in goals))   # ['cycling']
+
+# with a test: the answers so far exclude the indoor branch
+ruled_out = {"indoor"}
+list(t.search(holds=lambda h: h.name not in ruled_out))   # ['start', 'outdoor', 'hiking', 'cycling']
+```

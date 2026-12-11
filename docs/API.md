@@ -1,4 +1,4 @@
-# DTree Public API Reference (3.0)
+# DTree Public API Reference (3.2)
 
 C# names, with the Python names where they differ (Python: `snake_case`, the same arguments). DTree 2.x on two projections (`DirectedTrees.TwoLists.DTree`, Python `triordinal.dtree.two_lists.DTree`) and EulerTree keep the API they had in 2.4.2; for them see the [2.4.2 version of this page](https://github.com/EnisOlgac/Triordinal/blob/v2.4.2/docs/API.md).
 
@@ -95,6 +95,19 @@ Python: `is_ancestor`, `is_descendant`. `IsAncestor(u, v)` equals `CanReach(u, v
 
 ### `DNode`
 A vertex's handle, valid while the vertex is in its tree: `Name`, `Parent` (null for the root), `Children` (left to right), `IsInTree`. Python: `name`, `parent`, `children`, `is_in_tree`.
+
+## Walking Along Q1
+
+A walker is a cursor on Q1 that the user moves; the navigated search walks a block and enters only the blocks that may hold the goal. Guidance on when to use which, and measurements: [`walking.md`](walking.md). The same API exists in EulerTree and DTree 2.x (`DirectedTrees.TwoLists`).
+
+### `Walker<DNode> Walk()`, `Walk(string start)`, `Walk(DNode start)`
+A walker at the root or at `start`. Python: `walk(start=None)`. Moves: `string? Next()` (one step forward in Q1), `Prev()` (one step backward), `Skip()` (past the current vertex's whole block), `Up()` (to the parent; null at the root, where the walker stays); each returns the new vertex's name, or null before the first or after the last. `Node`, `Handle`: where the walker stands. A walker is enumerable: the vertices from its place to the end of Q1. `Next` and `Skip` cost O(1) amortized along a walk: the walker carries the ends of the blocks it has entered.
+
+### `IEnumerable<string> Search(Func<DNode,bool>? holds = null, Func<DNode,bool>? accept = null)`
+Also `Search(string start, …)`, `Search(DNode start, …)`. The vertices of start's block (start included; the root by default) where `accept` is true, in Q1 order; a vertex's block is entered only if `holds` is true for it, every other block is skipped whole. Python: `search(start=None, holds=None, accept=None)`.
+
+### `IEnumerable<string> Search(ConstructedNode goal, Func<DNode,bool>? accept = null)`
+Also `Search(string start, ConstructedNode goal, …)`. The navigated search towards the members of a constructed node (e.g. `VMax(goals)`): a block is entered exactly when it contains a member, its own vertex included; O(1) amortized per step. Python: `search(start, holds=tree.vmax(goals), accept=None)`. The tree must not change while a search runs.
 
 ## And/or Queries on the Topology
 

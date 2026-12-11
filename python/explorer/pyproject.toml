@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "triordinal-dtree-explorer"
-version = "3.1.0"
+version = "3.2.0"
 description = "DTree Explorer: encode a directed tree with DTree 3.0 (one list, the structure in the nodes), DTree 2.x (two lists) or EulerTree and watch it step by step, in the browser"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Enis Olgac", email = "enis@digraphs.info" }]
-dependencies = ["triordinal-dtree>=3.1.0,<4"]
+dependencies = ["triordinal-dtree>=3.2.0,<4"]
 keywords = ["directed tree", "tree topology", "reachability", "visualization", "incremental encoding", "teaching"]
 classifiers = [
   "Development Status :: 4 - Beta",
