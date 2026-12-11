@@ -118,6 +118,11 @@ namespace DirectedTrees.TwoLists {
             if (_reshapes != Tree.Reshapes) Refresh();
         }
 
+        internal DList.Cell[] Q1Cells() {
+            Check();
+            return Members.Select(n => n.C1).ToArray();
+        }
+
         /// <summary>The members, in Q1 order.</summary>
         public List<string> MemberNames {
             get { Check(); return Members.Select(n => n.Name).ToList(); }

@@ -112,6 +112,7 @@ The earlier benchmarks (`python -m triordinal.dtree.bench`, `-- bench`) compare 
 - Dynamic operations: `insert`, `insert_first`, `insert_before`, `insert_after`, `delete` (kids move up), `delete_subtree`, `cut_n_paste` (move a subtree)
 - Structural queries: parent, children, ancestry, depth, path to the root, subtree
 - And/or queries on the topology with constructed nodes VMin, VMax, UMin and UMax, built for the query at hand (see below)
+- Walking along the tree: a walker moves along `Q1` (next, previous, past a block, up), and the navigated search enters only the blocks that may hold the goal (see below)
 - Rational positions (the default) or integer positions (`positions="integer"`)
 - Single-rooted directed tree; no duplicate nodes; no limit on depth or width
 
@@ -138,6 +139,12 @@ t.umin(["B", "D"]).reached_by_some("C")    # True: B reaches C
 ```
 
 In C#: `t.VMin(nodes).ReachesAll(u)`, `t.VMax(nodes).ReachesSome(u)`, `t.UMax(nodes).ReachedByAll(v)`, `t.UMin(nodes).ReachedBySome(v)` and `t.UMin(nodes).Covering(v)`, with names or node handles.
+
+## Walking Along the Tree
+
+`Q1` is built once and stays; a walk is an iteration on it, not a chain rebuilt for each question. `tree.walk(start)` gives a cursor that the user moves forward, backward, past a whole block or up to the parent; at every step the user can ask where the goal lies and choose the next move. `tree.search(start, holds, accept)` is the navigated walk: it enters a vertex's block only if the goal may lie in it, and skips every other block whole. Given as a constructed node (`holds=tree.vmax(goals)`), the goal costs O(1) amortized per step.
+
+The navigated search pays off where the tree is built on purpose, as decision trees and taxonomies are: in a tree with ten kids per vertex over four levels (11,111 vertices), finding the leaf for one path visits 41 vertices in 35 µs (Python), against 3,155 µs for a walk over every vertex and 479 µs for a copy of `Q1`. Where nothing can be pruned, iterate `Q1` directly. Guidance on choosing, and measurements: [`docs/walking.md`](docs/walking.md).
 
 ## Use Cases
 
@@ -239,6 +246,7 @@ The author's original C# prototype (with the WPF viewer on top of it) is include
 ## Documentation
 
 - [API reference (Markdown)](docs/API.md)
+- [Walking along the tree](docs/walking.md)—the walker and the navigated search, when to use which, measurements
 - [One list and two lists](docs/one-and-two-lists.md)—containment and topology, where the next branch begins, navigated traversal; the way to DTree 3.0
 - [And/or queries on the topology](docs/and-or-queries.md)—constructed nodes, with a comparison to classical doubly linked trees and measurements (DTree 2.x)
 - [The parent walk's home ground](docs/parent-walk.md)—where a classical parent walk is enough, where it is not, and a tree-view use case (DTree 2.x)

@@ -100,6 +100,9 @@ namespace Triordinal {
         /// <summary>How many pasted blocks (DTree's CutNPaste) fitted into their gap without renumbering.</summary>
         public long PasteCount { get; private set; }
 
+        /// <summary>Structural changes (links made or broken): a walker on the list knows when what it remembers may be stale.</summary>
+        internal long Changes { get; private set; }
+
         /// <summary>Number of nodes, without the markers.</summary>
         public int Count => _cells.Count - 2;
 
@@ -135,6 +138,7 @@ namespace Triordinal {
         private static long CeilMulDiv(long num, long q, long den) => -FloorMulDiv(-num, q, den);
 
         private void LinkAfter(Cell cell, Cell prev) {
+            Changes++;
             var nxt = prev.Next!;
             if (Integer) {
                 cell.Prev = prev;
@@ -206,6 +210,7 @@ namespace Triordinal {
         }
 
         private void Unlink(Cell cell) {
+            Changes++;
             cell.Prev!.Next = cell.Next;
             cell.Next!.Prev = cell.Prev;
             cell.Prev = cell.Next = null;
@@ -332,6 +337,7 @@ namespace Triordinal {
                 cells.Add(c);
                 if (c == b) break;
             }
+            Changes++;
             a.Prev!.Next = b.Next;
             b.Next!.Prev = a.Prev;
             a.Prev = null;
@@ -351,6 +357,7 @@ namespace Triordinal {
             if (cells.Count == 0) return;
             if (anchor == _last) throw new ArgumentException("nothing can follow SINK");
             Cell lo = cells[0], hi = cells[^1], nxt = anchor.Next!;
+            Changes++;
             lo.Prev = anchor;
             hi.Next = nxt;
             anchor.Next = lo;

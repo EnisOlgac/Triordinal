@@ -61,6 +61,7 @@ from functools import cmp_to_key
 from typing import Dict, Iterable, Iterator, List, Optional
 
 from triordinal.dlist import SINK, SOURCE, DList, _Cell
+from triordinal.dtree.walk import Walker, search
 
 
 class DNode:
@@ -418,6 +419,38 @@ class DTree:
     def _in(self, p: DNode, x: DNode) -> bool:
         """x is p or lies in p's subtree."""
         return x is p or self._reach(p, x)
+
+    # -- walking along Q1 -------------------------------------------------------------------------
+    def walk(self, start=None) -> "Walker":
+        """A walker standing at ``start`` (default: the root): moves along Q1 with next, prev,
+        skip (past a whole block: one jump past the closing cell) and up. Closing cells are
+        passed over. See ``triordinal.dtree.walk``."""
+        if start is None:
+            root = self.root
+            n = None if root is None else self._node(root)
+        else:
+            n = self._node(start)
+        cell = self._q1.first if n is None else n.c1
+        last = self._q1.last
+
+        def sib_end(h):                  # the cell after the block, unless it is the parent's closing cell
+            c = (h.e1 or h.c1).next
+            return c if c is last or c.name is not None else None
+
+        def climb(h):
+            c = (h.e1 or h.c1).next
+            while c is not last and c.name is None:
+                c = c.next
+            return c
+
+        return Walker(self, cell, self._q1, lambda h: h.c1, lambda h: h.kids[0].c1 if h.kids else None,
+                      sib_end, climb, _lt)
+
+    def search(self, start=None, holds=None, accept=None) -> Iterator[str]:
+        """The navigated walk from ``start`` (default: the root): the vertices of its block where
+        ``accept(handle)`` is true, in Q1 order, entering a block only if ``holds(handle)`` is true;
+        every other block is skipped whole. See ``triordinal.dtree.walk``."""
+        return search(self, start, holds, accept)
 
     def next_in_q1(self, node) -> Optional[str]:
         """The node after ``node`` in Q1, as a name, or None after the last node. Q1 is the
@@ -872,6 +905,12 @@ class _VNode:
 
     def _rebuilt(self) -> None:
         """Hook for subclasses that keep more than the index nodes."""
+
+    def _q1_cells(self) -> list:
+        """The members' cells in Q1 order (for search)."""
+        if self._reshapes != self._t._reshapes:
+            self.refresh()
+        return [m.c1 for m in self._members]
 
     def refresh(self) -> None:
         """Drop deleted members and recompute the index nodes."""

@@ -51,6 +51,7 @@ from functools import cmp_to_key
 from typing import Dict, Iterable, Iterator, List, Optional
 
 from triordinal.dlist import SINK, SOURCE, DList
+from triordinal.dtree.walk import Walker, search
 
 _lt = DList._lt
 
@@ -557,6 +558,23 @@ class DTree:
     def __iter__(self) -> Iterator[str]:
         return iter(self._q)
 
+    # -- walking along Q1 -------------------------------------------------------------------------
+    def walk(self, start=None) -> "Walker":
+        """A walker standing at ``start`` (default: the root): moves along Q1 with next, prev,
+        skip (past a whole block) and up. See ``triordinal.dtree.walk``."""
+        n = self._root if start is None else self._node(start)
+        cell = self._q.first if n is None else n.c
+        return Walker(self, cell, self._q, lambda h: h.c,
+                      lambda h: None if h.kh is None else h.kh.node.c,
+                      lambda h: h.h.next.node.c if h.h is not None and h.h.next is not None else None,
+                      self._delimiter, _lt)
+
+    def search(self, start=None, holds=None, accept=None) -> Iterator[str]:
+        """The navigated walk from ``start`` (default: the root): the vertices of its block where
+        ``accept(handle)`` is true, in Q1 order, entering a block only if ``holds(handle)`` is true;
+        every other block is skipped whole. See ``triordinal.dtree.walk``."""
+        return search(self, start, holds, accept)
+
     # -- and/or queries: constructed nodes, built for the query at hand --------------------------
     def vmin(self, nodes: Iterable) -> "VMin":
         return VMin(self, nodes)
@@ -593,6 +611,10 @@ class _Constructed:
     def members(self) -> List[str]:
         """The members in Q1 order."""
         return [m.name for m in self._members]
+
+    def _q1_cells(self) -> list:
+        """The members' cells in Q1 order (for search)."""
+        return [m.c for m in self._members]
 
     def __contains__(self, node) -> bool:
         n = node if isinstance(node, DNode) else self.tree._nodes.get(node)

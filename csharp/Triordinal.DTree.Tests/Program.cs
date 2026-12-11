@@ -55,6 +55,7 @@ namespace DirectedTrees.Tests {
                 ("DTree 3.0: examples give the same Q1 and reachability as DTree 2.x", Tests.V3ExamplesMatchTwoLists),
                 ("DTree 3.0: handles", Tests.V3Handles),
                 ("DTree 3.0: errors", Tests.V3Errors),
+                ("DTree 3.0, EulerTree, two lists: the walker along Q1 and Search", Tests.WalkerAllVariants),
                 ("readme usage", Tests.ReadmeUsage),
                 ("insert rules", Tests.InsertRules),
                 ("no self reachability", Tests.NoSelfReachability),
