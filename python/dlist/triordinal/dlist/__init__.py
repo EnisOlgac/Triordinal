@@ -87,6 +87,8 @@ class DList:
         self.renumber_count = 0
         self.renumber_moved = 0
         self.paste_count = 0
+        # Structural changes (links made or broken): lets a cursor know when its cache is stale.
+        self.changes = 0
 
     # -- internals --------------------------------------------------------
     def _new(self, name: str) -> _Cell:
@@ -104,6 +106,7 @@ class DList:
         return (x.num if x.den == 0 else 0) < (y.num if y.den == 0 else 0)
 
     def _link_after(self, cell: _Cell, prev: _Cell) -> None:
+        self.changes += 1
         nxt = prev.next
         cell.prev, cell.next = prev, nxt
         prev.next = cell
@@ -199,6 +202,7 @@ class DList:
         self.renumber_moved += m
 
     def _unlink(self, cell: _Cell) -> None:
+        self.changes += 1
         cell.prev.next = cell.next
         cell.next.prev = cell.prev
         cell.prev = cell.next = None
@@ -255,6 +259,7 @@ class DList:
             if c is b:
                 break
             c = c.next
+        self.changes += 1
         a.prev.next = b.next
         b.next.prev = a.prev
         a.prev = b.next = None
@@ -275,6 +280,7 @@ class DList:
             return
         if anchor is self.last:
             raise ValueError("nothing can follow SINK")
+        self.changes += 1
         lo, hi, nxt = cells[0], cells[-1], anchor.next
         lo.prev, hi.next = anchor, nxt
         anchor.next, nxt.prev = lo, hi                  # names stay registered: _cut_cells(forget=False)

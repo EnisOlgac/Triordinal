@@ -68,6 +68,8 @@ class TestWalk(unittest.TestCase):
             got = list(t.search(x, holds=lambda h: h.name in cands or reach_some(h),
                                 accept=lambda h: h.name in cands))
             self.assertEqual(got, [v for v in block if v in cands], label)
+            got = list(t.search(x, holds=vm, accept=lambda h: h.name in cands))
+            self.assertEqual(got, [v for v in block if v in cands], label)
             keep = {v for v in q1 if rng.random() < 0.7}
             got = list(t.search(x, holds=lambda h: h.name in keep))
             want = [v for v in block if all(a in keep for a in t.path_to_root(v)[:t.path_to_root(v).index(x) + 1])]
@@ -78,6 +80,30 @@ class TestWalk(unittest.TestCase):
             w = t.walk(x)
             self.assertEqual(t.can_reach(w.handle, y), t.can_reach(x, y), label)
 
+    def check_moves(self, t, rng, label):
+        """A long walk of random moves, each checked against Q1: the ends the walker carries
+        must agree with the tree after any sequence of next, skip, up and prev."""
+        q1 = t.q1
+        pos = {x: i for i, x in enumerate(q1)}
+        w = t.walk()
+        for _ in range(300):
+            x = w.node
+            if x is None:
+                w = t.walk(rng.choice(q1))
+                continue
+            r = rng.random()
+            if r < 0.45:
+                want = q1[pos[x] + 1] if pos[x] + 1 < len(q1) else None
+                self.assertEqual(w.next(), want, label)
+            elif r < 0.75:
+                after = pos[x] + len(t.subtree(x))
+                self.assertEqual(w.skip(), q1[after] if after < len(q1) else None, label)
+            elif r < 0.9:
+                p = t.get_parent(x)
+                self.assertEqual(w.up(), p, label)
+            else:
+                self.assertEqual(w.prev(), q1[pos[x] - 1] if pos[x] > 0 else None, label)
+
     def test_random_trees(self):
         for name, cls in VARIANTS:
             for positions in ("rational", "integer"):
@@ -85,6 +111,7 @@ class TestWalk(unittest.TestCase):
                     rng = random.Random(seed)
                     t = random_tree(cls, rng.choice((2, 3, 5, 30, 120)), rng, positions)
                     self.check_tree(t, rng, f"{name} {positions} seed {seed}")
+                    self.check_moves(t, rng, f"{name} {positions} seed {seed}")
 
     def test_after_changes(self):
         for name, cls in VARIANTS:
@@ -102,6 +129,7 @@ class TestWalk(unittest.TestCase):
                     else:
                         t.delete_subtree(x) if rng.random() < 0.5 else t.delete(x)
                 self.check_tree(t, rng, f"{name} after changes, seed {seed}")
+                self.check_moves(t, rng, f"{name} after changes, seed {seed}")
 
     def test_walker_survives_changes_elsewhere(self):
         for name, cls in VARIANTS:
@@ -113,6 +141,27 @@ class TestWalk(unittest.TestCase):
             self.assertEqual(w.node, x, name)
             q1 = t.q1
             self.assertEqual(w.next(), q1[q1.index(x) + 1], name)
+
+    def test_carried_ends_after_a_change(self):
+        """The walker remembers block ends while it walks; a change to the tree must not leave it
+        with a stale one (a new sibling right after the current vertex moves its block's end)."""
+        for name, cls in VARIANTS:
+            for seed in range(20):
+                rng = random.Random(seed)
+                t = random_tree(cls, 60, rng)
+                w = t.walk()
+                for _ in range(rng.randrange(1, 40)):
+                    if w.next() is None:
+                        break
+                x = w.node
+                if x is None or t.get_parent(x) is None:
+                    continue
+                t.insert_after(x, "fresh")
+                q1 = t.q1
+                after = q1.index(x) + len(t.subtree(x))
+                self.assertEqual(q1[after], "fresh", name)
+                self.assertEqual(w.skip(), "fresh", name)
+                self.assertEqual(w.skip(), q1[after + 1 + len(t.subtree("fresh")) - 1] if after + 1 < len(q1) else None, name)
 
     def test_empty_and_single(self):
         for name, cls in VARIANTS:

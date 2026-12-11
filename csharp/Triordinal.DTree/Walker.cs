@@ -19,20 +19,29 @@ namespace DirectedTrees {
     /// </remarks>
     public sealed class Walker<TNode> : IEnumerable<string> where TNode : class {
         private DList.Cell _cell;
+        private readonly DList _q;                              // Q1: its change count tells when the ends are stale
         private readonly DList.Cell _first;
         private readonly DList.Cell _last;
-        private readonly Func<TNode, DList.Cell> _after;     // handle -> the first cell after its block
-        private readonly Func<TNode, DList.Cell> _cellOf;    // handle -> its cell in Q1
+        private readonly Func<TNode, DList.Cell> _cellOf;      // handle -> its cell in Q1
+        private readonly Func<TNode, DList.Cell?> _firstChild; // handle -> the cell of its first kid, or null
+        private readonly Func<TNode, DList.Cell?> _sibEnd;     // handle -> the cell after its block, null if that is the parent's end
+        private readonly Func<TNode, DList.Cell> _climb;       // handle -> the cell after its block, computed from the tree
         private readonly Func<TNode, TNode?> _parent;
+        private readonly List<DList.Cell> _ends = new();       // the cell after the current block, its parent's, ...
+        private long _seen;
 
-        internal Walker(DList.Cell cell, DList.Cell first, DList.Cell last, Func<TNode, DList.Cell> after,
-                        Func<TNode, DList.Cell> cellOf, Func<TNode, TNode?> parent) {
+        internal Walker(DList.Cell cell, DList q, Func<TNode, DList.Cell> cellOf, Func<TNode, DList.Cell?> firstChild,
+                        Func<TNode, DList.Cell?> sibEnd, Func<TNode, DList.Cell> climb, Func<TNode, TNode?> parent) {
             _cell = cell;
-            _first = first;
-            _last = last;
-            _after = after;
+            _q = q;
+            _first = q.FirstCell;
+            _last = q.LastCell;
             _cellOf = cellOf;
+            _firstChild = firstChild;
+            _sibEnd = sibEnd;
+            _climb = climb;
             _parent = parent;
+            _seen = q.Changes;
         }
 
         private bool Off => _cell == _first || _cell == _last;
@@ -43,14 +52,46 @@ namespace DirectedTrees {
         /// <summary>The handle of the vertex the walker stands on; null before the first or after the last.</summary>
         public TNode? Handle => Off ? null : (TNode?)_cell.Node;
 
-        private string? Forward(DList.Cell c) {
-            while (c != _last && c.Name == null) c = c.Next!;          // closing cells carry no name
-            _cell = c;
-            return Node;
+        private void Sync() {
+            if (_seen == _q.Changes) return;
+            _ends.Clear();                                     // the tree changed: the known ends may be stale
+            _seen = _q.Changes;
+        }
+
+        /// <summary>The cell after the current vertex's block (a vertex's cell, or the last marker).</summary>
+        private DList.Cell End() {
+            Sync();
+            if (_ends.Count == 0) _ends.Add(_climb((TNode)_cell.Node!));
+            return _ends[^1];
         }
 
         /// <summary>One step forward in Q1; the new vertex's name, or null after the last.</summary>
-        public string? Next() => _cell == _last ? null : Forward(_cell.Next!);
+        public string? Next() {
+            var c = _cell;
+            if (c == _last) return null;
+            if (c == _first) {
+                c = c.Next!;
+                while (c != _last && c.Name == null) c = c.Next!;
+                _cell = c;
+                _ends.Clear();
+                return Node;
+            }
+            var k = _firstChild((TNode)c.Node!);
+            if (k == null) return Leave();
+            var e = End();
+            _cell = k;
+            _ends.Add(_sibEnd((TNode)k.Node!) ?? e);
+            return Node;
+        }
+
+        private string? Leave() {
+            var e = End();
+            _ends.RemoveAt(_ends.Count - 1);
+            while (_ends.Count > 0 && _ends[^1] == e) _ends.RemoveAt(_ends.Count - 1);   // the blocks that end there too
+            _cell = e;
+            if (e != _last) _ends.Add(_sibEnd((TNode)e.Node!) ?? (_ends.Count > 0 ? _ends[^1] : _climb((TNode)e.Node!)));
+            return Node;
+        }
 
         /// <summary>One step backward in Q1; the new vertex's name, or null before the first.</summary>
         public string? Prev() {
@@ -58,20 +99,20 @@ namespace DirectedTrees {
             var c = _cell.Prev!;
             while (c != _first && c.Name == null) c = c.Prev!;
             _cell = c;
+            _ends.Clear();
             return Node;
         }
 
         /// <summary>Past the current vertex's whole block; the name of the vertex after it in Q1, or null.</summary>
-        public string? Skip() {
-            var h = Handle;
-            return h == null ? null : Forward(_after(h));
-        }
+        public string? Skip() => Off ? null : Leave();
 
         /// <summary>To the parent; its name, or null at the root (the walker stays there).</summary>
         public string? Up() {
             var h = Handle;
             var p = h == null ? null : _parent(h);
             if (p == null) return null;
+            Sync();
+            if (_ends.Count > 0) _ends.RemoveAt(_ends.Count - 1);
             _cell = _cellOf(p);
             return Node;
         }
@@ -87,24 +128,42 @@ namespace DirectedTrees {
 
         /// <summary>
         /// The navigated walk: the vertices of the start's block (start included) where accept is
-        /// true, in Q1 order, entering a vertex's block only if holds is true; every other block is
-        /// skipped whole. A vertex is visited exactly when holds is true for it and for every vertex
-        /// between the start and it on its path.
+        /// true, in Q1 order, entering a vertex's block only if it may hold the goal; every other block
+        /// is skipped whole. The goal is either a test on a handle (holds) or the members of a
+        /// constructed node in Q1 order (goals): then a block is entered exactly when it contains a
+        /// member, at O(1) amortized per step, one pointer following the walk. The tree must not change
+        /// while a search runs, as with any iteration.
         /// </summary>
-        internal static IEnumerable<string> Search(Walker<TNode> w, Func<TNode, bool>? holds, Func<TNode, bool>? accept) {
-            var start = w.Handle;
-            if (start == null) yield break;
-            var stop = new Walker<TNode>(w._cell, w._first, w._last, w._after, w._cellOf, w._parent);
-            stop.Skip();
-            var end = stop._cell;                                       // the first cell after the start's block
-            while (w._cell != end) {
-                var h = w.Handle!;
-                if (holds != null && !holds(h)) {
-                    w.Skip();                                           // the goal is not in this block
-                    continue;
+        internal static IEnumerable<string> Search(Walker<TNode> w, IReadOnlyList<DList.Cell>? goals,
+                                                   Func<TNode, bool>? holds, Func<TNode, bool>? accept) {
+            if (w.Off) yield break;
+            var cell = w._cell;
+            var stop = w.End();                                 // the cell after the start's block
+            var last = w._last;
+            var ends = new List<DList.Cell> { stop };
+            int i = 0, ng = goals?.Count ?? 0;
+            while (true) {
+                var h = (TNode)cell.Node!;
+                var e = ends[^1];
+                bool ok;
+                if (goals != null) {
+                    while (i < ng && DList.Less(goals[i], cell)) i++;
+                    ok = i < ng && (goals[i] == cell || e == last || DList.Less(goals[i], e));
+                } else ok = holds == null || holds(h);
+                if (ok) {
+                    if (accept == null || accept(h)) yield return cell.Name!;
+                    var k = w._firstChild(h);
+                    if (k != null) {                            // into the block
+                        ends.Add(w._sibEnd((TNode)k.Node!) ?? e);
+                        cell = k;
+                        continue;
+                    }
                 }
-                if (accept == null || accept(h)) yield return w._cell.Name!;
-                w.Next();
+                ends.RemoveAt(ends.Count - 1);                  // past the block
+                while (ends.Count > 0 && ends[^1] == e) ends.RemoveAt(ends.Count - 1);
+                if (e == stop) yield break;
+                cell = e;
+                ends.Add(w._sibEnd((TNode)e.Node!) ?? ends[^1]);
             }
         }
     }

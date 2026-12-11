@@ -21,7 +21,8 @@ namespace DirectedTrees.Tests {
             Func<string, Func<TNode, bool>?, Func<TNode, bool>?, IEnumerable<string>> Search,
             Func<TNode, string> NameOf,
             Func<IEnumerable<string>, Func<TNode, bool>> ReachesSome,
-            Func<TNode, string, bool> HandleReaches) where TNode : class;
+            Func<TNode, string, bool> HandleReaches,
+            Func<string, IEnumerable<string>, Func<TNode, bool>, IEnumerable<string>> SearchGoal) where TNode : class;
 
         private static void CheckWalker<TNode>(string label, WalkOps<TNode> t, Random rng) where TNode : class {
             var q1 = t.Q1();
@@ -50,6 +51,8 @@ namespace DirectedTrees.Tests {
                 var some = t.ReachesSome(cands);
                 var got = t.Search(x, h => cands.Contains(t.NameOf(h)) || some(h), h => cands.Contains(t.NameOf(h))).ToList();
                 Check(got.SequenceEqual(block.Where(cands.Contains)), $"{label}: Search for candidates from {x}");
+                got = t.SearchGoal(x, cands, h => cands.Contains(t.NameOf(h))).ToList();
+                Check(got.SequenceEqual(block.Where(cands.Contains)), $"{label}: Search towards a constructed node from {x}");
                 var keep = new HashSet<string>(q1.Where(_ => rng.NextDouble() < 0.7));
                 got = t.Search(x, h => keep.Contains(t.NameOf(h)), null).ToList();
                 var want = block.Where(v => {
@@ -63,15 +66,38 @@ namespace DirectedTrees.Tests {
             }
         }
 
+        /// <summary>A long walk of random moves, each checked against Q1: the ends the walker carries
+        /// must agree with the tree after any sequence of Next, Skip, Up and Prev.</summary>
+        private static void CheckMoves<TNode>(string label, WalkOps<TNode> t, Random rng) where TNode : class {
+            var q1 = t.Q1();
+            var pos = new Dictionary<string, int>();
+            for (int i = 0; i < q1.Count; i++) pos[q1[i]] = i;
+            var w = t.WalkRoot();
+            for (int step = 0; step < 300; step++) {
+                var x = w.Node;
+                if (x == null) { w = t.WalkAt(q1[rng.Next(q1.Count)]); continue; }
+                double r = rng.NextDouble();
+                int p = pos[x];
+                if (r < 0.45) Check(w.Next() == (p + 1 < q1.Count ? q1[p + 1] : null), $"{label}: move Next at {x}");
+                else if (r < 0.75) {
+                    int after = p + t.Subtree(x).Count;
+                    Check(w.Skip() == (after < q1.Count ? q1[after] : null), $"{label}: move Skip at {x}");
+                } else if (r < 0.9) Check(w.Up() == t.Parent(x), $"{label}: move Up at {x}");
+                else Check(w.Prev() == (p > 0 ? q1[p - 1] : null), $"{label}: move Prev at {x}");
+            }
+        }
+
         private static WalkOps<DNode> Ops3(DTree t) => new(
             () => t.Q1, t.Subtree, t.GetParent, t.PathToRoot, t.CanReach, t.Walk, t.Walk,
             (s, h, a) => t.Search(s, h, a), n => n.Name,
-            c => { var vm = t.VMax(c); return vm.ReachesSome; }, (n, y) => t.CanReach(n, t.GetNode(y)));
+            c => { var vm = t.VMax(c); return vm.ReachesSome; }, (n, y) => t.CanReach(n, t.GetNode(y)),
+            (s, c, a) => t.Search(s, t.VMax(c), a));
 
         private static WalkOps<TwoLists.DNode> Ops2(TwoLists.DTree t) => new(
             () => t.Q1.ToList(), t.Subtree, t.GetParent, t.PathToRoot, t.CanReach, t.Walk, t.Walk,
             (s, h, a) => t.Search(s, h, a), n => n.Name,
-            c => { var vm = t.VMax(c); return vm.ReachesSome; }, (n, y) => t.CanReach(n, t.GetNode(y)));
+            c => { var vm = t.VMax(c); return vm.ReachesSome; }, (n, y) => t.CanReach(n, t.GetNode(y)),
+            (s, c, a) => t.Search(s, t.VMax(c), a));
 
         private static void Grow(Action<string, string> insert, Action<string, string> before, Action<string, string> after,
                                  Func<string, List<string>> children, int n, Random rng) {
@@ -111,12 +137,15 @@ namespace DirectedTrees.Tests {
                     var t3 = new DTree("W", positions);
                     Grow((p, c) => t3.Insert(p, c), (s, c) => t3.InsertBefore(s, c), (s, c) => t3.InsertAfter(s, c), t3.Children, n, new Random(seed));
                     CheckWalker($"DTree 3.0 {positions} seed {seed}", Ops3(t3), rng);
+                    CheckMoves($"DTree 3.0 {positions} seed {seed}", Ops3(t3), rng);
                     var e = new EulerTree("W", false, positions);
                     Grow((p, c) => e.Insert(p, c), (s, c) => e.InsertBefore(s, c), (s, c) => e.InsertAfter(s, c), e.Children, n, new Random(seed));
                     CheckWalker($"EulerTree {positions} seed {seed}", Ops2(e), rng);
+                    CheckMoves($"EulerTree {positions} seed {seed}", Ops2(e), rng);
                     var t2 = new TwoLists.DTree("W", false, positions);
                     Grow((p, c) => t2.Insert(p, c), (s, c) => t2.InsertBefore(s, c), (s, c) => t2.InsertAfter(s, c), t2.Children, n, new Random(seed));
                     CheckWalker($"two lists {positions} seed {seed}", Ops2(t2), rng);
+                    CheckMoves($"two lists {positions} seed {seed}", Ops2(t2), rng);
                 }
             }
             for (int seed = 0; seed < 4; seed++) {
@@ -125,10 +154,33 @@ namespace DirectedTrees.Tests {
                 Grow((p, c) => t3.Insert(p, c), (s, c) => t3.InsertBefore(s, c), (s, c) => t3.InsertAfter(s, c), t3.Children, 80, rng);
                 Change(() => t3.Q1, t3.CanReach, t3.CutNPaste, t3.Delete, x => t3.DeleteSubtree(x), rng);
                 CheckWalker($"DTree 3.0 after changes, seed {seed}", Ops3(t3), rng);
+                    CheckMoves($"DTree 3.0 after changes, seed {seed}", Ops3(t3), rng);
                 foreach (var (label, t2) in new (string, TwoLists.DTree)[] { ("EulerTree", new EulerTree("W")), ("two lists", new TwoLists.DTree("W")) }) {
                     Grow((p, c) => t2.Insert(p, c), (s, c) => t2.InsertBefore(s, c), (s, c) => t2.InsertAfter(s, c), t2.Children, 80, rng);
                     Change(() => t2.Q1.ToList(), t2.CanReach, t2.CutNPaste, t2.Delete, x => t2.DeleteSubtree(x), rng);
                     CheckWalker($"{label} after changes, seed {seed}", Ops2(t2), rng);
+                    CheckMoves($"{label} after changes, seed {seed}", Ops2(t2), rng);
+                }
+            }
+            // the ends a walker carries are dropped when the tree changes: a new sibling right after the
+            // current vertex moves the end of its block
+            for (int seed = 0; seed < 20; seed++) {
+                var rng = new Random(seed);
+                var t3 = new DTree("S");
+                Grow((p, c) => t3.Insert(p, c), (s, c) => t3.InsertBefore(s, c), (s, c) => t3.InsertAfter(s, c), t3.Children, 60, rng);
+                var t2 = new TwoLists.DTree("S");
+                Grow((p, c) => t2.Insert(p, c), (s, c) => t2.InsertBefore(s, c), (s, c) => t2.InsertAfter(s, c), t2.Children, 60, new Random(seed));
+                int steps = rng.Next(1, 40);
+                var w3 = t3.Walk();
+                var w2 = t2.Walk();
+                for (int i = 0; i < steps; i++) { w3.Next(); w2.Next(); }
+                if (w3.Node is string x3 && t3.GetParent(x3) != null) {
+                    t3.InsertAfter(x3, "fresh");
+                    Check(w3.Skip() == "fresh", $"DTree 3.0: Skip after a change, seed {seed}");
+                }
+                if (w2.Node is string x2 && t2.GetParent(x2) != null) {
+                    t2.InsertAfter(x2, "fresh");
+                    Check(w2.Skip() == "fresh", $"two lists: Skip after a change, seed {seed}");
                 }
             }
             // a tree of one vertex

@@ -564,7 +564,10 @@ class DTree:
         skip (past a whole block) and up. See ``triordinal.dtree.walk``."""
         n = self._root if start is None else self._node(start)
         cell = self._q.first if n is None else n.c
-        return Walker(self, cell, self._q.first, self._q.last, self._delimiter, lambda h: h.c)
+        return Walker(self, cell, self._q, lambda h: h.c,
+                      lambda h: None if h.kh is None else h.kh.node.c,
+                      lambda h: h.h.next.node.c if h.h is not None and h.h.next is not None else None,
+                      self._delimiter, _lt)
 
     def search(self, start=None, holds=None, accept=None) -> Iterator[str]:
         """The navigated walk from ``start`` (default: the root): the vertices of its block where
@@ -608,6 +611,10 @@ class _Constructed:
     def members(self) -> List[str]:
         """The members in Q1 order."""
         return [m.name for m in self._members]
+
+    def _q1_cells(self) -> list:
+        """The members' cells in Q1 order (for search)."""
+        return [m.c for m in self._members]
 
     def __contains__(self, node) -> bool:
         n = node if isinstance(node, DNode) else self.tree._nodes.get(node)

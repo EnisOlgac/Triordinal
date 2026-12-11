@@ -431,7 +431,20 @@ class DTree:
         else:
             n = self._node(start)
         cell = self._q1.first if n is None else n.c1
-        return Walker(self, cell, self._q1.first, self._q1.last, lambda h: (h.e1 or h.c1).next, lambda h: h.c1)
+        last = self._q1.last
+
+        def sib_end(h):                  # the cell after the block, unless it is the parent's closing cell
+            c = (h.e1 or h.c1).next
+            return c if c is last or c.name is not None else None
+
+        def climb(h):
+            c = (h.e1 or h.c1).next
+            while c is not last and c.name is None:
+                c = c.next
+            return c
+
+        return Walker(self, cell, self._q1, lambda h: h.c1, lambda h: h.kids[0].c1 if h.kids else None,
+                      sib_end, climb, _lt)
 
     def search(self, start=None, holds=None, accept=None) -> Iterator[str]:
         """The navigated walk from ``start`` (default: the root): the vertices of its block where
@@ -892,6 +905,12 @@ class _VNode:
 
     def _rebuilt(self) -> None:
         """Hook for subclasses that keep more than the index nodes."""
+
+    def _q1_cells(self) -> list:
+        """The members' cells in Q1 order (for search)."""
+        if self._reshapes != self._t._reshapes:
+            self.refresh()
+        return [m.c1 for m in self._members]
 
     def refresh(self) -> None:
         """Drop deleted members and recompute the index nodes."""
