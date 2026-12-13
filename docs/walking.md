@@ -4,7 +4,7 @@
 
 Nothing in the encoding is traversed. A traversal follows the links of a tree: at every branching it chooses a link, and it has to remember where to return (a stack, recursion, or a climb along the parent links). The encoding never does that.
 
-Q1 is not produced by a search. A depth-first search also gives a pre-order, but it is generated from the links in one run, with the order of each vertex's successors chosen by whoever runs it, and its positions are ranks in that run. Inserting a vertex at a fixed position in such an order changes the rank of every vertex after it, and where the position lies depends on the subtree before it, which only a traversal finds. So after a change the order has to be generated again or patched; patched twice, its numbers are no longer what a new search would give, and the order stops being canonical.
+Q1 is not produced by a search. A depth-first search also gives a pre-order, but it is generated from the links in one run, with the order of each vertex's successors chosen by whoever runs it, and it ranks the vertices by an index in that run. Inserting a vertex at a fixed index in such an order changes the index of every vertex after it, and where the position lies depends on the subtree before it, which only a traversal finds. So after a change the order has to be generated again or patched; patched twice, its indices are no longer what a new search would give, and the order stops being canonical.
 
 Q1 is built by insertion instead: each new vertex is placed when it is inserted, at a point known in advance relative to its parent and its siblings, with a position between its neighbours' positions, and no other vertex's position changes. Q1 is determined by the tree and each vertex's kid order.
 
