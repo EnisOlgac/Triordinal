@@ -15,17 +15,6 @@ Blocks (a vertex's subtree, which is the stretch of Q1 the vertex reaches) are d
 
 The walker below offers this iteration, `next` and `prev`, and on top of it two shortcuts that use the tree's own links: `skip`, which moves past the rest of a vertex's subtree in one move, and `up`, which moves to the parent. They are conveniences, not part of the iteration.
 
-## Why not a depth-first order
-
-A depth-first search over the tree a→b, a→c, b→d, c→e lists a b d c e: each vertex's subtree follows it as a block, so positions tell what reaches what. Now two edges are added, b→e and then c→d, so that e and d can each be reached in two ways:
-
-- After b→e, the search reaches e through b first. The order becomes a b d e c if e is taken as b's last successor, or a b e d c if it is taken as the first. Either way, e has left c's block, and c, which still reaches e, now comes after it.
-- After c→d, nothing in the order moves, because d is still reached through b first. But c now reaches d and e, and both lie before it.
-
-After two changes, the positions no longer tell what reaches what, and the order depends on where each new edge was put among the successors: the same graph has several depth-first orders, none of them the order of the graph. A depth-first order is not canonical under changes. Keeping it locally instead of searching again soon gives an order that no search would produce.
-
-DTree avoids this by construction. Every vertex has one parent and is placed at a point known in advance, so Q1 is determined by the tree and each vertex's kid order, and every vertex's block stays contiguous. (Vertices reached in several ways, and cycles, are the subject of DGraph.)
-
 ## The walker
 
 `tree.walk(start)` (C# `Walk(start)`) gives a walker standing at `start`, the root by default.
