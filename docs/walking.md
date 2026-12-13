@@ -2,7 +2,7 @@
 
 *New in 3.2.0, in DTree 3.0, EulerTree and DTree 2.x (two lists), Python and C#.*
 
-Nothing in the encoding is traversed. A traversal follows the links of a tree: at every branching it chooses a link, and it has to remember where to return (a stack, recursion, or a climb along the parent links). The encoding never does that. Q1 is the order a left-to-right depth-first traversal would give, but it is kept up to date under insertion and is never produced by one. Moving along the tree is therefore an iteration: from position *i* to *i* + 1, or to *i* − 1, with nothing to choose and nothing to return to.
+Nothing in the encoding is traversed. A traversal follows the links of a tree: at every branching it chooses a link, and it has to remember where to return (a stack, recursion, or a climb along the parent links). The encoding never does that. Q1 is the order a left-to-right depth-first traversal would give, but it is kept up to date under insertion and is never produced by one. Moving along the tree is therefore an iteration: from position *i* to *i* + 1, or to *i* − 1, with nothing to choose and nothing to return to. This is what other representations cannot give: a tree with parent, child and sibling links has to traverse, and pre/post numbers need a traversal to be computed and again after every change. DTree keeps the order itself up to date, so it only iterates.
 
 At every step, two things are known:
 
