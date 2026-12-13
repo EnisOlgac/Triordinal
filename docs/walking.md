@@ -24,7 +24,7 @@ A depth-first search over the tree a→b, a→c, b→d, c→e lists a b d c e: e
 
 After two changes, the positions no longer tell what reaches what, and the order depends on where each new edge was put among the successors: the same graph has several depth-first orders, none of them the order of the graph. A depth-first order is not canonical under changes. Keeping it locally instead of searching again soon gives an order that no search would produce.
 
-DTree avoids this by construction. Every vertex has one parent and is placed at a point known in advance, so Q1 is determined by the tree and each vertex's kid order, and every vertex's block stays contiguous. Vertices reached in several ways, and cycles, are the subject of DGraph, which builds and updates its encoding of such graphs without traversal as well.
+DTree avoids this by construction. Every vertex has one parent and is placed at a point known in advance, so Q1 is determined by the tree and each vertex's kid order, and every vertex's block stays contiguous. Vertices reached in several ways, and cycles, are the subject of DGraph, planned in this repository, which will build and update its encoding of such graphs without traversal as well.
 
 ## The walker
 
