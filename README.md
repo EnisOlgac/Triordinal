@@ -65,7 +65,7 @@ A new kid goes into `Q1` directly after its parent when it is the first kid, dir
 
 ## Background and Prior Art
 
-`Q1` is the pre-order of a left-to-right depth-first traversal. That ancestry in a tree can be decided by comparing pre- and post-order positions is classical (Dietz, 1982); the plane they span is the pre/post plane of the XPath Accelerator (Grust, 2002), in which the staircase join (Grust, van Keulen & Teubner, 2003) evaluates queries over sets of context nodes, pruning a set to its topmost members as `UMin` does. Maintaining positions in a list under insertions is the order-maintenance problem (Dietz & Sleator, 1987; Bender, Cole, Demaine, Farach-Colton & Zito, 2002); DTree uses rational positions instead (see below) and borrows the density rule of Bender et al. for its rare renumbering.
+`Q1` is the order a left-to-right depth-first traversal would give (pre-order); DTree keeps it up to date under insertion and never runs a traversal. That ancestry in a tree can be decided by comparing pre- and post-order positions is classical (Dietz, 1982); the plane they span is the pre/post plane of the XPath Accelerator (Grust, 2002), in which the staircase join (Grust, van Keulen & Teubner, 2003) evaluates queries over sets of context nodes, pruning a set to its topmost members as `UMin` does. Maintaining positions in a list under insertions is the order-maintenance problem (Dietz & Sleator, 1987; Bender, Cole, Demaine, Farach-Colton & Zito, 2002); DTree uses rational positions instead (see below) and borrows the density rule of Bender et al. for its rare renumbering.
 
 The usual encodings store the end of every block: as a post-order number, as a second list (DTree 2.x's `Q2`), or as a closing position (the Euler tour). DTree 3.0 stores no end; the end of a block is the next sibling's cell, found from the vertices. The insertion points of a new node are known in advance (see the [paper](#paper)), so every structural change is local, and no traversal ever has to be recomputed.
 
@@ -142,7 +142,7 @@ In C#: `t.VMin(nodes).ReachesAll(u)`, `t.VMax(nodes).ReachesSome(u)`, `t.UMax(no
 
 ## Walking Along the Tree
 
-`Q1` is built once and stays; a walk is an iteration on it, not a chain rebuilt for each question. `tree.walk(start)` gives a cursor that the user moves forward, backward, past a whole block or up to the parent; at every step the user can ask where the goal lies and choose the next move. `tree.search(start, holds, accept)` is the navigated walk: it enters a vertex's block only if the goal may lie in it, and skips every other block whole. Given as a constructed node (`holds=tree.vmax(goals)`), the goal costs O(1) amortized per step.
+Nothing is traversed. `Q1` is built once and stays; moving along the tree is an iteration on it, from one position to the next or the previous, and at every position it is known, for any vertex of the tree, whether that vertex can be reached from there. That is the navigated walk: the goal guides every step, with no branching to choose and no way back to remember. `tree.walk(start)` gives a cursor that the user moves forward or backward and, as shortcuts that use the tree's own links, past the rest of a subtree or up to the parent. `tree.search(start, holds, accept)` is the navigated search: it stops only at vertices whose subtree may hold the goal and passes every other subtree in one move. Given as a constructed node (`holds=tree.vmax(goals)`), the goal costs O(1) amortized per step.
 
 The navigated search pays off where the tree is built on purpose, as decision trees and taxonomies are: in a tree with ten kids per vertex over four levels (11,111 vertices), finding the leaf for one path visits 41 vertices in 35 µs (Python), against 3,155 µs for a walk over every vertex and 479 µs for a copy of `Q1`. Where nothing can be pruned, iterate `Q1` directly. Guidance on choosing, and measurements: [`docs/walking.md`](docs/walking.md).
 
@@ -247,7 +247,7 @@ The author's original C# prototype (with the WPF viewer on top of it) is include
 
 - [API reference (Markdown)](docs/API.md)
 - [Walking along the tree](docs/walking.md)—the walker and the navigated search, when to use which, measurements
-- [One list and two lists](docs/one-and-two-lists.md)—containment and topology, where the next branch begins, navigated traversal; the way to DTree 3.0
+- [One list and two lists](docs/one-and-two-lists.md)—containment and topology, where the next branch begins, navigated iteration; the way to DTree 3.0
 - [And/or queries on the topology](docs/and-or-queries.md)—constructed nodes, with a comparison to classical doubly linked trees and measurements (DTree 2.x)
 - [The parent walk's home ground](docs/parent-walk.md)—where a classical parent walk is enough, where it is not, and a tree-view use case (DTree 2.x)
 - [API reference of DTree 2.0 (PDF)](docs/User.Doc.pdf)—LaTeX source: [`docs/User.Doc.tex`](docs/User.Doc.tex)

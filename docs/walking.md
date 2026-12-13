@@ -1,8 +1,19 @@
-# Walking Along the Tree: the Navigated Search
+# Walking Along the Tree: Iteration and the Navigated Walk
 
 *New in 3.2.0, in DTree 3.0, EulerTree and DTree 2.x (two lists), Python and C#.*
 
-Q1 is built once and stays. A walk is an iteration on it: a cursor that stands on a vertex's cell and follows the links, forward or backward, into a block or past it. Nothing is copied and no chain is built; each walk goes along Q1 anew. At every step the user can ask where the goal lies and choose the next move, so the vertices along the way are selected by the goal. Containment (the block of a vertex is its subtree) is one feature of the encoding; iterating along the tree while keeping the eyes on the goal is the other.
+Nothing in the encoding is traversed. A traversal follows the links of a tree: at every branching it chooses a link, and it has to remember where to return (a stack, recursion, or a climb along the parent links). The encoding never does that. Q1 is the order a left-to-right depth-first traversal would give, but it is kept up to date under insertion and is never produced by one. Moving along the tree is therefore an iteration: from position *i* to *i* + 1, or to *i* − 1, with nothing to choose and nothing to return to.
+
+At every step, two things are known:
+
+- **Whether *i* and *i* + 1 are connected.** *i* + 1 is *i*'s first kid exactly when *i* reaches *i* + 1; otherwise *i* is a leaf and *i* + 1 begins the next branch of one of *i*'s ancestors.
+- **For any vertex *j* of the tree, not only the neighbours, whether *i* reaches *j*.** In DTree 2.x this is two comparisons (*i* precedes *j* in Q1 and in Q2); in DTree 3.0 and EulerTree it is a comparison of *j* with the end of *i*'s block.
+
+So the goal guides every step: at each position the walk knows whether the goal can still be reached from there. This is the navigated walk. The path from a vertex *u* to a target *t*, for example, consists of the positions between *u* and *t* in Q1 that reach *t*, each found by one test.
+
+Blocks (a vertex's subtree, which is the stretch of Q1 the vertex reaches) are derived from these tests; they are not what the iteration works on. Q1 is built once and stays; nothing is copied and no chain is built, and each walk goes along Q1 anew.
+
+The walker below offers this iteration, `next` and `prev`, and on top of it two shortcuts that use the tree's own links: `skip`, which moves past the rest of a vertex's subtree in one move, and `up`, which moves to the parent. They are conveniences, not part of the iteration.
 
 ## The walker
 
@@ -18,11 +29,11 @@ Q1 is built once and stays. A walk is an iteration on it: a cursor that stands o
 | `string? Node`, `DNode? Handle` | `node`, `handle` | where the walker stands; null before the first or after the last vertex |
 | `foreach (var v in walker)` | `for v in walker` | the vertices from the walker's place to the end of Q1 |
 
-The walker carries the ends of the blocks it has entered: entering a block adds the end of the new one, which is known from the right sibling or from the parent's end; leaving a block drops it. `Next` and `Skip` therefore cost O(1) amortized along a walk, without climbing to a delimiter (DTree 3.0) and without passing closing cells (EulerTree, DTree 2.x). Where an end is not known yet (the first move of a walker put on a vertex, or after `Prev`), it is computed once from the tree. A walker stays valid while the tree changes, as long as the vertex it stands on is not deleted: it notices the change and computes the ends it needs again.
+For `skip`, the walker keeps the ends of the blocks it has entered: entering a block adds the end of the new one, which is known from the right sibling or from the parent's end; leaving a block drops it. `Next` and `Skip` therefore cost O(1) amortized along a walk, without climbing to a delimiter (DTree 3.0) and without passing closing cells (EulerTree, DTree 2.x). Where an end is not known yet (the first move of a walker put on a vertex, or after `Prev`), it is computed once from the tree. A walker stays valid while the tree changes, as long as the vertex it stands on is not deleted: it notices the change and computes the ends it needs again.
 
 ## The navigated search
 
-`tree.search(start, holds, accept)` (C# `Search(start, holds, accept)`) walks start's block (start included) and yields, in Q1 order, the vertices where `accept` is true. It enters a vertex's block only if `holds` is true for that vertex; every other block is skipped as a whole. A vertex is visited exactly when `holds` is true for every vertex on its path from start. Both default to always true, which gives the blind walk.
+`tree.search(start, holds, accept)` (C# `Search(start, holds, accept)`) iterates along Q1 from start to the end of start's block (start included) and yields, in Q1 order, the vertices where `accept` is true. Where `holds` is false for a vertex, the search does not stop at the vertices of its subtree and continues after it in one move. A vertex is visited exactly when `holds` is true for every vertex on its path from start. Both default to always true, which gives the blind walk.
 
 The goal can be given in two ways:
 
