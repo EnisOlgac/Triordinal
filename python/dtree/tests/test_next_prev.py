@@ -1,9 +1,15 @@
-import pytest
+"""next(v, qq) and prev(v, qq): index-style steps along Q1 (and Q2 in the two-list DTree), for DTree 3.0,
+EulerTree and the two-list DTree."""
+
+import unittest
+
 from triordinal.dtree import DTree
 from triordinal.dtree.euler import EulerTree
 from triordinal.dtree.two_lists import DTree as DTree2
 
-EDGES = [("start","indoor"),("start","outdoor"),("indoor","reading"),("indoor","cooking"),("outdoor","hiking"),("outdoor","cycling"),("hiking","alps")]
+EDGES = [("start", "indoor"), ("start", "outdoor"), ("indoor", "reading"), ("indoor", "cooking"),
+         ("outdoor", "hiking"), ("outdoor", "cycling"), ("hiking", "alps")]
+
 
 def build(cls, **kw):
     t = cls("T", **kw)
@@ -11,70 +17,74 @@ def build(cls, **kw):
         t.insert(p, c)
     return t
 
-def walk(t, qq, back=False):
-    seq = list(t.q1) if qq == 1 else list(t.q2)
-    i = seq[-1] if back else seq[0]
-    out = []
+
+def steps(first, step):
+    out, i = [], first
     while i is not None:
         out.append(i)
-        i = t.prev(i, qq) if back else t.next(i, qq)
-    return out, seq
+        i = step(i)
+    return out
 
-@pytest.mark.parametrize("cls", [DTree, EulerTree, DTree2])
-@pytest.mark.parametrize("positions", ["rational", "integer"])
-def test_next_prev_q1(cls, positions):
-    t = build(cls, positions=positions)
-    fwd, seq = walk(t, 1)
-    assert fwd == seq
-    back, _ = walk(t, 1, back=True)
-    assert back == seq[::-1]
-    h = t.get_node("hiking")
-    assert t.next(h) == "alps" and t.prev(h) == "outdoor"
 
-@pytest.mark.parametrize("positions", ["rational", "integer"])
-def test_next_prev_q2(positions):
-    t = build(DTree2, positions=positions)
-    fwd, seq = walk(t, 2)
-    assert fwd == seq
-    back, _ = walk(t, 2, back=True)
-    assert back == seq[::-1]
+class NextPrevTest(unittest.TestCase):
 
-@pytest.mark.parametrize("cls", [DTree, EulerTree])
-def test_no_q2(cls):
-    t = build(cls)
-    with pytest.raises(ValueError):
-        t.next("start", 2)
-    with pytest.raises(ValueError):
-        t.prev("start", 2)
+    def test_q1_all_variants(self):
+        for cls in (DTree, EulerTree, DTree2):
+            for positions in ("rational", "integer"):
+                with self.subTest(cls=cls.__name__, positions=positions):
+                    t = build(cls, positions=positions)
+                    q = list(t.q1)
+                    self.assertEqual(steps(q[0], t.next), q)
+                    self.assertEqual(steps(q[-1], t.prev), q[::-1])
+                    h = t.get_node("hiking")
+                    self.assertEqual((t.next(h), t.prev(h)), ("alps", "outdoor"))
 
-def test_bad_qq():
-    t = build(DTree2)
-    with pytest.raises(ValueError):
-        t.next("start", 3)
+    def test_q2_two_lists(self):
+        for positions in ("rational", "integer"):
+            t = build(DTree2, positions=positions)
+            q = list(t.q2)
+            self.assertEqual(steps(q[0], lambda v: t.next(v, 2)), q)
+            self.assertEqual(steps(q[-1], lambda v: t.prev(v, qq=2)), q[::-1])
 
-def test_loops_with_indices():
-    for cls in (DTree, EulerTree, DTree2):
-        t = build(cls)
-        # leaves: i and i+1 not connected
-        out, i = [], t.root
-        while i is not None:
-            j = t.next(i)
-            if j is None or not t.can_reach(i, j):
-                out.append(i)
-            i = j
-        assert out == ["reading", "cooking", "alps", "cycling"]
-        # two indices at once: i through indoor's subtree, k through outdoor's
-        i, k, pairs = "indoor", "outdoor", []
-        while i is not None and k is not None and (i == "indoor" or t.can_reach("indoor", i)) and (k == "outdoor" or t.can_reach("outdoor", k)):
-            pairs.append((i, k)); i, k = t.next(i), t.next(k)
-        assert pairs == [("indoor","outdoor"),("reading","hiking"),("cooking","alps")]
+    def test_no_q2(self):
+        for cls in (DTree, EulerTree):
+            t = build(cls)
+            with self.assertRaises(ValueError):
+                t.next("start", 2)
+            with self.assertRaises(ValueError):
+                t.prev("start", 2)
+        with self.assertRaises(ValueError):
+            build(DTree2).next("start", 3)
 
-def test_after_changes():
-    for cls in (DTree, EulerTree, DTree2):
-        t = build(cls)
+    def test_loops_with_indices(self):
+        for cls in (DTree, EulerTree, DTree2):
+            t = build(cls)
+            out, i = [], t.root
+            while i is not None:                       # leaves: i and i+1 not connected
+                j = t.next(i)
+                if j is None or not t.can_reach(i, j):
+                    out.append(i)
+                i = j
+            self.assertEqual(out, ["reading", "cooking", "alps", "cycling"])
+            i, k, pairs = t.next("indoor"), t.next("outdoor"), []
+            while i is not None and k is not None and t.can_reach("indoor", i) and t.can_reach("outdoor", k):
+                pairs.append((i, k))
+                i, k = t.next(i), t.next(k)
+            self.assertEqual(pairs, [("reading", "hiking"), ("cooking", "alps")])
+
+    def test_after_changes(self):
+        for cls in (DTree, EulerTree, DTree2):
+            t = build(cls)
+            t.cut_n_paste("hiking", "indoor")
+            t.delete("cooking")
+            q = list(t.q1)
+            self.assertEqual(steps(q[0], t.next), q)
+            self.assertEqual(steps(q[-1], t.prev), q[::-1])
+        t = build(DTree2)
         t.cut_n_paste("hiking", "indoor")
-        fwd, seq = walk(t, 1)
-        assert fwd == seq
-        t.delete("cooking")
-        fwd, seq = walk(t, 1)
-        assert fwd == seq
+        q = list(t.q2)
+        self.assertEqual(steps(q[0], lambda v: t.next(v, 2)), q)
+
+
+if __name__ == "__main__":
+    unittest.main()
