@@ -480,6 +480,16 @@ class DTree:
             c = c.prev
         return None if c is q.first else c.name
 
+    def is_left_of(self, a, b, qq: int = 1) -> bool:
+        """``a`` comes before ``b`` in Q1 (``qq=1``, the default) or Q2 (``qq=2``), by comparing their
+        positions: O(1), the basic operation of DList. An EulerTree keeps only Q1."""
+        _, attr = self._qq(qq)
+        return _lt(getattr(self._node(a), attr), getattr(self._node(b), attr))
+
+    def is_right_of(self, a, b, qq: int = 1) -> bool:
+        """``a`` comes after ``b`` in Q1 (``qq=1``) or Q2 (``qq=2``). See ``is_left_of``."""
+        return self.is_left_of(b, a, qq)
+
     def next_in_q1(self, node) -> Optional[str]:
         """The node after ``node`` in Q1, as a name, or None after the last node. Q1 is the
         display order of a tree view (parents before children, siblings in insertion order).

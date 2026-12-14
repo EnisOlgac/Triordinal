@@ -375,6 +375,20 @@ namespace DirectedTrees.TwoLists {
             return c == q.FirstCell ? null : c.Node as DNode;
         }
 
+        /// <summary>a comes before b in Q1 (qq = 1, the default) or Q2 (qq = 2), by comparing their positions: O(1), the basic operation of DList. An EulerTree keeps only Q1.</summary>
+        public bool IsLeftOf(string a, string b, int qq = 1) => IsLeftOf(Require(a), Require(b), qq);
+
+        public bool IsLeftOf(DNode a, DNode b, int qq = 1) {
+            Own(a);
+            Own(b);
+            return DList.Less(CellIn(a, qq).Item2, CellIn(b, qq).Item2);
+        }
+
+        /// <summary>a comes after b in Q1 (qq = 1) or Q2 (qq = 2). See <see cref="IsLeftOf(string, string, int)"/>.</summary>
+        public bool IsRightOf(string a, string b, int qq = 1) => IsLeftOf(b, a, qq);
+
+        public bool IsRightOf(DNode a, DNode b, int qq = 1) => IsLeftOf(b, a, qq);
+
         private (DList, DList.Cell) CellIn(DNode v, int qq) => qq switch {
             1 => (_q1, v.C1),
             2 when !Single => (_q2!, v.C2),

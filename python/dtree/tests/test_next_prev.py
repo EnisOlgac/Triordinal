@@ -56,6 +56,22 @@ class NextPrevTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             build(DTree2).next("start", 3)
 
+    def test_is_left_of(self):
+        for cls in (DTree, EulerTree, DTree2):
+            for positions in ("rational", "integer"):
+                t = build(cls, positions=positions)
+                lists = [(1, list(t.q1))] + ([(2, list(t.q2))] if cls is DTree2 else [])
+                for qq, q in lists:
+                    for a in q:
+                        for b in q:
+                            left = q.index(a) < q.index(b)
+                            self.assertEqual(t.is_left_of(a, b, qq), left, (cls.__name__, qq, a, b))
+                            self.assertEqual(t.is_right_of(b, a, qq), left)
+                self.assertTrue(t.is_left_of(t.get_node("start"), t.get_node("alps")))
+                if cls is not DTree2:
+                    with self.assertRaises(ValueError):
+                        t.is_left_of("start", "alps", 2)
+
     def test_loops_with_indices(self):
         for cls in (DTree, EulerTree, DTree2):
             t = build(cls)

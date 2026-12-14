@@ -512,6 +512,17 @@ class DTree:
         c = self._node(v).c.prev
         return None if c is self._q.first else c.name
 
+    def is_left_of(self, a, b, qq: int = 1) -> bool:
+        """``a`` comes before ``b`` in Q1, by comparing their positions: O(1), the basic operation of
+        DList. ``qq`` selects the list; DTree 3.0 keeps only Q1 (``qq=1``)."""
+        if qq != 1:
+            raise ValueError("DTree 3.0 keeps only Q1 (qq=1)")
+        return _lt(self._node(a).c, self._node(b).c)
+
+    def is_right_of(self, a, b, qq: int = 1) -> bool:
+        """``a`` comes after ``b`` in Q1. See ``is_left_of``."""
+        return self.is_left_of(b, a, qq)
+
     def can_not_reach(self, u, v) -> bool:
         return not self.can_reach(u, v)
 

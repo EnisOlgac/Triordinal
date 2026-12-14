@@ -47,6 +47,21 @@ namespace DirectedTrees.Tests {
                 Check(StepAll(q2[^1], v => t2.Prev(v, 2)).SequenceEqual(Enumerable.Reverse(q2)), $"two lists {positions}: Prev along Q2");
                 Throws<ArgumentException>(() => t2.Next("start", 3), "two lists: qq 3");
 
+                // IsLeftOf / IsRightOf against the order of the lists
+                foreach (var (label, q_, left, right) in new (string, List<string>, Func<string, string, bool>, Func<string, string, bool>)[] {
+                    ("DTree 3.0 Q1", q, (a, b) => t3.IsLeftOf(a, b), (a, b) => t3.IsRightOf(a, b)),
+                    ("EulerTree Q1", qe, (a, b) => e.IsLeftOf(a, b), (a, b) => e.IsRightOf(a, b)),
+                    ("two lists Q1", q1, (a, b) => t2.IsLeftOf(a, b), (a, b) => t2.IsRightOf(a, b)),
+                    ("two lists Q2", q2, (a, b) => t2.IsLeftOf(a, b, 2), (a, b) => t2.IsRightOf(a, b, 2)) }) {
+                    foreach (var a in q_)
+                        foreach (var b in q_) {
+                            bool l = q_.IndexOf(a) < q_.IndexOf(b);
+                            Check(left(a, b) == l && right(b, a) == l, $"{label} {positions}: IsLeftOf({a}, {b})");
+                        }
+                }
+                Check(t3.IsLeftOf(t3.GetNode("start"), t3.GetNode("alps")), "DTree 3.0: IsLeftOf with handles");
+                Throws<ArgumentException>(() => e.IsLeftOf("start", "alps", 2), "EulerTree: IsLeftOf in Q2");
+
                 // leaves: i and i+1 not connected
                 var leaves = new List<string>();
                 for (var i = t3.Root; i != null; ) {
