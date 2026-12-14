@@ -79,7 +79,7 @@ The usual encodings store the end of every block: as a post-order number, as a s
 
 ### Positions
 
-In DTree and DList, a *position* is the number a cell carries, not its place in the sequence. The order of two positions is the order of their cells, and that order is all a position is used for; the place of a cell in the sequence (its rank) could be found only by counting from the beginning, and it is never needed.
+In DTree and DList, a *position* is relative, not absolute. Elsewhere a position is usually absolute: a place in the sequence, counted from the beginning. Here it is the number a cell carries, and only the comparison of two positions carries meaning: the order of two positions is the order of their cells. The place of a cell in the sequence could be found only by counting from the beginning, and it is never needed.
 
 Positions are fractions, developed independently by the author. A new node gets the *mediant* (a+c)/(b+d) of its neighbors a/b and c/d (the Stern–Brocot construction), which always lies strictly between them, so inserting a node normally moves no other node. Repeated insertion into the same gap—a node with many children, or growth at either end of a list—keeps positions at O(log n) bits: 17 bits for a star of 100,000 children. Only insertions that alternate between the two halves of a gap make denominators grow (like Fibonacci numbers); only when a new position can no longer be stored is a small surrounding region renumbered with simple fractions, larger regions being required to be sparser, as in Bender et al. Rational labels as such are known (floating-point intervals, Amagasa et al., 2003; nested intervals with Farey fractions, Tropashko, 2005).
 
