@@ -37,6 +37,57 @@ The walker below offers this iteration, `next` and `prev`, and on top of it two 
 
 For `skip`, the walker keeps the ends of the blocks it has entered: entering a block adds the end of the new one, which is known from the right sibling or from the parent's end; leaving a block drops it. `Next` and `Skip` therefore cost O(1) amortized along a walk, without climbing to a delimiter (DTree 3.0) and without passing closing cells (EulerTree, DTree 2.x). Where an end is not known yet (the first move of a walker put on a vertex, or after `Prev`), it is computed once from the tree. A walker stays valid while the tree changes, as long as the vertex it stands on is not deleted: it notices the change and computes the ends it needs again.
 
+## Tree operations as loops
+
+Because moving along the tree is an iteration, tree operations are written as plain loops, the way one writes loops over the indices of an array: a current vertex *i*, the next one *i* + 1, and a reachability test where an array loop would compare indices. No recursion, no stack and no parent links are involved. The examples use the tree from the example at the end of this page, with one more vertex, `alps` under `hiking`; Q1 is start, indoor, reading, cooking, outdoor, hiking, alps, cycling.
+
+The subtree of *u*, and where the next branch begins: iterate from *u* while *u* reaches the next vertex.
+
+```python
+def subtree(t, u):
+    out, w = [u], t.walk(u)
+    v = w.next()
+    while v is not None and t.can_reach(u, v):
+        out.append(v)
+        v = w.next()
+    return out, v                      # v: the next branch, None at the end
+
+subtree(t, "indoor")                   # (['indoor', 'reading', 'cooking'], 'outdoor')
+```
+
+The path from *u* to a target: the vertices between them that reach the target.
+
+```python
+def path(t, u, target):
+    out, w = [u], t.walk(u)
+    v = w.next()
+    while v is not None and v != target:
+        if t.can_reach(v, target):
+            out.append(v)
+        v = w.next()
+    return out + [target]
+
+path(t, "start", "alps")               # ['start', 'outdoor', 'hiking', 'alps']
+```
+
+The leaves: *i* is a leaf exactly when *i* and *i* + 1 are not connected.
+
+```python
+def leaves(t):
+    out, w = [], t.walk()
+    i = w.node
+    while i is not None:
+        j = w.next()
+        if j is None or not t.can_reach(i, j):
+            out.append(i)
+        i = j
+    return out
+
+leaves(t)                              # ['reading', 'cooking', 'alps', 'cycling']
+```
+
+In C# the same loops use `Walk`, `Next` and `CanReach`. These loops pass every vertex between their ends; where a goal rules out branches, the navigated search below passes them in one move.
+
 ## The navigated search
 
 `tree.search(start, holds, accept)` (C# `Search(start, holds, accept)`) iterates along Q1 from start to the end of start's block (start included) and yields, in Q1 order, the vertices where `accept` is true. Where `holds` is false for a vertex, the search does not stop at the vertices of its subtree and continues after it in one move. A vertex is visited exactly when `holds` is true for every vertex on its path from start. Both default to always true, which gives the blind walk.
