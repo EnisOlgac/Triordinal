@@ -99,7 +99,7 @@ A vertex's handle, valid while the vertex is in its tree: `Name`, `Parent` (null
 ## Walking Along Q1
 
 ### `string? Next(string v, int qq = 1)`, `Prev(string v, int qq = 1)`
-Also with a `DNode`, returning a `DNode?`. The vertex after (before) `v` in Q1, or null at the end: one step of an iteration along the tree, O(1). Any number of such indices can be held at once, as in loops over array indices. `qq` selects the list: 1 for Q1 (the default), 2 for Q2 in the two-list DTree; DTree 3.0 and EulerTree keep only Q1 and throw `ArgumentException` for `qq = 2`. Python: `next(v, qq=1)`, `prev(v, qq=1)`, raising `ValueError`. Examples: [`walking.md`](walking.md#tree-operations-as-loops).
+Also with a `DNode`, returning a `DNode?`. The vertex after (before) `v` in the projection Q1, or null at the end: one step of an iteration along the projection, O(1). A tree itself has no absolute ranking; next and previous are taken in a projection. Any number of such indices can be held at once, as in loops over array indices. `qq` selects the list: 1 for Q1 (the default), 2 for Q2 in the two-list DTree; DTree 3.0 and EulerTree keep only Q1 and throw `ArgumentException` for `qq = 2`. Python: `next(v, qq=1)`, `prev(v, qq=1)`, raising `ValueError`. Examples: [`walking.md`](walking.md#tree-operations-as-loops).
 
 ### `bool IsLeftOf(string a, string b, int qq = 1)`, `IsRightOf(…)`
 Also with handles. *a* comes before (after) *b* in Q1, or in Q2 with `qq = 2` in the two-list DTree: the comparison of two positions, O(1), the basic operation of DList. Python: `is_left_of(a, b, qq=1)`, `is_right_of(a, b, qq=1)`.

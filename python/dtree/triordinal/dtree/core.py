@@ -497,8 +497,8 @@ class DTree:
         return _lt(v.c, self._delimiter(u))  # 5
 
     def next(self, v, qq: int = 1) -> Optional[str]:
-        """The vertex after ``v`` in Q1, as a name, or None after the last vertex: one step of an
-        iteration along the tree, O(1). ``qq`` selects the list; DTree 3.0 keeps only Q1 (``qq=1``).
+        """The vertex after ``v`` in the projection Q1, as a name, or None after the last vertex: one
+        step of an iteration along the projection, O(1); a tree itself has no next vertex. ``qq`` selects the list; DTree 3.0 keeps only Q1 (``qq=1``).
         Any number of such indices can be held at once (``i``, ``j``, ``k``)."""
         if qq != 1:
             raise ValueError("DTree 3.0 keeps only Q1 (qq=1)")

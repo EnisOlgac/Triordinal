@@ -350,8 +350,8 @@ namespace DirectedTrees.TwoLists {
         public string? NextInQ1(string node) => NextInQ1(Require(node))?.Name;
 
         /// <summary>
-        /// The vertex after v in Q1 (qq = 1, the default) or Q2 (qq = 2), or null after the last vertex:
-        /// one step of an iteration along the tree. Passes over closing cells. Any number of such indices
+        /// The vertex after v in the projection Q1 (qq = 1, the default) or Q2 (qq = 2), or null after the
+        /// last vertex: one step of an iteration along the projection; a tree itself has no next vertex. Passes over closing cells. Any number of such indices
         /// can be held at once (i, j, k). An EulerTree keeps only Q1.
         /// </summary>
         public string? Next(string v, int qq = 1) => Next(Require(v), qq)?.Name;

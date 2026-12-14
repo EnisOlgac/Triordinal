@@ -462,8 +462,9 @@ class DTree:
         raise ValueError("qq must be 1 (Q1) or 2 (Q2)")
 
     def next(self, v, qq: int = 1) -> Optional[str]:
-        """The vertex after ``v`` in Q1 (``qq=1``, the default) or Q2 (``qq=2``), as a name, or None
-        after the last vertex: one step of an iteration along the tree. Passes over closing cells.
+        """The vertex after ``v`` in the projection Q1 (``qq=1``, the default) or Q2 (``qq=2``), as a
+        name, or None after the last vertex: one step of an iteration along the projection; a tree
+        itself has no next vertex. Passes over closing cells.
         Any number of such indices can be held at once (``i``, ``j``, ``k``)."""
         q, attr = self._qq(qq)
         c = getattr(self._node(v), attr).next

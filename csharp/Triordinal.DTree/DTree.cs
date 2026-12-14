@@ -459,8 +459,8 @@ namespace DirectedTrees {
         public bool CanNotReach(DNode u, DNode v) => !CanReach(u, v);
 
         /// <summary>
-        /// The vertex after v in Q1, or null after the last vertex: one step of an iteration along the
-        /// tree, O(1). qq selects the list; DTree 3.0 keeps only Q1 (qq = 1). Any number of such indices
+        /// The vertex after v in the projection Q1, or null after the last vertex: one step of an iteration
+        /// along the projection, O(1); a tree itself has no next vertex. qq selects the list; DTree 3.0 keeps only Q1 (qq = 1). Any number of such indices
         /// can be held at once (i, j, k).
         /// </summary>
         public string? Next(string v, int qq = 1) => Next(Require(v), qq)?.Name;
