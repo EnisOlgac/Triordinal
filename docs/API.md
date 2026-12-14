@@ -98,6 +98,9 @@ A vertex's handle, valid while the vertex is in its tree: `Name`, `Parent` (null
 
 ## Walking Along Q1
 
+### `string? Next(string v, int qq = 1)`, `Prev(string v, int qq = 1)`
+Also with a `DNode`, returning a `DNode?`. The vertex after (before) `v` in Q1, or null at the end: one step of an iteration along the tree, O(1). Any number of such indices can be held at once, as in loops over array indices. `qq` selects the list: 1 for Q1 (the default), 2 for Q2 in the two-list DTree; DTree 3.0 and EulerTree keep only Q1 and throw `ArgumentException` for `qq = 2`. Python: `next(v, qq=1)`, `prev(v, qq=1)`, raising `ValueError`. Examples: [`walking.md`](walking.md#tree-operations-as-loops).
+
 A walker is a cursor on Q1 that the user moves; the navigated search walks a block and enters only the blocks that may hold the goal. Guidance on when to use which, and measurements: [`walking.md`](walking.md). The same API exists in EulerTree and DTree 2.x (`DirectedTrees.TwoLists`).
 
 ### `Walker<DNode> Walk()`, `Walk(string start)`, `Walk(DNode start)`

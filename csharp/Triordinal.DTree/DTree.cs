@@ -458,6 +458,32 @@ namespace DirectedTrees {
 
         public bool CanNotReach(DNode u, DNode v) => !CanReach(u, v);
 
+        /// <summary>
+        /// The vertex after v in Q1, or null after the last vertex: one step of an iteration along the
+        /// tree, O(1). qq selects the list; DTree 3.0 keeps only Q1 (qq = 1). Any number of such indices
+        /// can be held at once (i, j, k).
+        /// </summary>
+        public string? Next(string v, int qq = 1) => Next(Require(v), qq)?.Name;
+
+        public DNode? Next(DNode v, int qq = 1) {
+            CheckQq(qq);
+            var c = Own(v).C.Next!;
+            return c == _q.LastCell ? null : (DNode)c.Node!;
+        }
+
+        /// <summary>The vertex before v in Q1, or null before the first vertex. See <see cref="Next(string, int)"/>.</summary>
+        public string? Prev(string v, int qq = 1) => Prev(Require(v), qq)?.Name;
+
+        public DNode? Prev(DNode v, int qq = 1) {
+            CheckQq(qq);
+            var c = Own(v).C.Prev!;
+            return c == _q.FirstCell ? null : (DNode)c.Node!;
+        }
+
+        private static void CheckQq(int qq) {
+            if (qq != 1) throw new ArgumentException("DTree 3.0 keeps only Q1 (qq = 1)", nameof(qq));
+        }
+
         public bool IsAncestor(string u, string v) => CanReach(u, v);
 
         public bool IsAncestor(DNode u, DNode v) => CanReach(u, v);

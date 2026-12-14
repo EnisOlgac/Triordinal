@@ -452,6 +452,34 @@ class DTree:
         every other block is skipped whole. See ``triordinal.dtree.walk``."""
         return search(self, start, holds, accept)
 
+    def _qq(self, qq: int):
+        if qq == 1:
+            return self._q1, "c1"
+        if qq == 2:
+            if self._q2 is None:
+                raise ValueError("this tree keeps only Q1 (qq=1)")
+            return self._q2, "c2"
+        raise ValueError("qq must be 1 (Q1) or 2 (Q2)")
+
+    def next(self, v, qq: int = 1) -> Optional[str]:
+        """The vertex after ``v`` in Q1 (``qq=1``, the default) or Q2 (``qq=2``), as a name, or None
+        after the last vertex: one step of an iteration along the tree. Passes over closing cells.
+        Any number of such indices can be held at once (``i``, ``j``, ``k``)."""
+        q, attr = self._qq(qq)
+        c = getattr(self._node(v), attr).next
+        while c.name is None:
+            c = c.next
+        return None if c is q.last else c.name
+
+    def prev(self, v, qq: int = 1) -> Optional[str]:
+        """The vertex before ``v`` in Q1 (``qq=1``) or Q2 (``qq=2``), as a name, or None before the
+        first vertex. See ``next``."""
+        q, attr = self._qq(qq)
+        c = getattr(self._node(v), attr).prev
+        while c.name is None:
+            c = c.prev
+        return None if c is q.first else c.name
+
     def next_in_q1(self, node) -> Optional[str]:
         """The node after ``node`` in Q1, as a name, or None after the last node. Q1 is the
         display order of a tree view (parents before children, siblings in insertion order).

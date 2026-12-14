@@ -39,45 +39,17 @@ For `skip`, the walker keeps the ends of the blocks it has entered: entering a b
 
 ## Tree operations as loops
 
-Because moving along the tree is an iteration, tree operations are written as plain loops, the way one writes loops over the indices of an array: a current vertex *i*, the next one *i* + 1, and a reachability test where an array loop would compare indices. No recursion, no stack and no parent links are involved. The examples use the tree from the example at the end of this page, with one more vertex, `alps` under `hiking`; Q1 is start, indoor, reading, cooking, outdoor, hiking, alps, cycling.
+Because moving along the tree is an iteration, tree operations are written as plain loops, the way one writes loops over the indices of an array. `t.next(v)` and `t.prev(v)` (C# `Next`, `Prev`) give the vertex after or before `v` in Q1, or None at the end: one step, O(1). Any number of such indices can be held at once, `i`, `j` and `k`, and a reachability test takes the place where an array loop would compare indices. No recursion, no stack and no parent links are involved. In the two-list DTree, an optional parameter `qq` selects the list: `t.next(v, qq=2)` steps along Q2. DTree 3.0 and EulerTree keep only Q1.
 
-The subtree of *u*, and where the next branch begins: iterate from *u* while *u* reaches the next vertex.
-
-```python
-def subtree(t, u):
-    out, w = [u], t.walk(u)
-    v = w.next()
-    while v is not None and t.can_reach(u, v):
-        out.append(v)
-        v = w.next()
-    return out, v                      # v: the next branch, None at the end
-
-subtree(t, "indoor")                   # (['indoor', 'reading', 'cooking'], 'outdoor')
-```
-
-The path from *u* to a target: the vertices between them that reach the target.
-
-```python
-def path(t, u, target):
-    out, w = [u], t.walk(u)
-    v = w.next()
-    while v is not None and v != target:
-        if t.can_reach(v, target):
-            out.append(v)
-        v = w.next()
-    return out + [target]
-
-path(t, "start", "alps")               # ['start', 'outdoor', 'hiking', 'alps']
-```
+The examples use the tree from the example at the end of this page, with one more vertex, `alps` under `hiking`; Q1 is start, indoor, reading, cooking, outdoor, hiking, alps, cycling.
 
 The leaves: *i* is a leaf exactly when *i* and *i* + 1 are not connected.
 
 ```python
 def leaves(t):
-    out, w = [], t.walk()
-    i = w.node
+    out, i = [], t.root
     while i is not None:
-        j = w.next()
+        j = t.next(i)
         if j is None or not t.can_reach(i, j):
             out.append(i)
         i = j
@@ -86,7 +58,45 @@ def leaves(t):
 leaves(t)                              # ['reading', 'cooking', 'alps', 'cycling']
 ```
 
-In C# the same loops use `Walk`, `Next` and `CanReach`. These loops pass every vertex between their ends; where a goal rules out branches, the navigated search below passes them in one move.
+The subtree of *u*, and where the next branch begins: step from *u* while *u* reaches the next vertex.
+
+```python
+def subtree(t, u):
+    out, j = [u], t.next(u)
+    while j is not None and t.can_reach(u, j):
+        out.append(j)
+        j = t.next(j)
+    return out, j                      # j: the next branch, None at the end
+
+subtree(t, "indoor")                   # (['indoor', 'reading', 'cooking'], 'outdoor')
+```
+
+The path from *u* to a target *k*: the vertices between them that reach *k*.
+
+```python
+def path(t, u, k):
+    out, i = [u], t.next(u)
+    while i is not None and i != k:
+        if t.can_reach(i, k):
+            out.append(i)
+        i = t.next(i)
+    return out + [k]
+
+path(t, "start", "alps")               # ['start', 'outdoor', 'hiking', 'alps']
+```
+
+Two indices at once: *i* runs through the subtree of `indoor`, *k* through the subtree of `outdoor`, side by side.
+
+```python
+i, k, pairs = t.next("indoor"), t.next("outdoor"), []
+while i is not None and k is not None and t.can_reach("indoor", i) and t.can_reach("outdoor", k):
+    pairs.append((i, k))
+    i, k = t.next(i), t.next(k)
+
+pairs                                  # [('reading', 'hiking'), ('cooking', 'alps')]
+```
+
+These loops pass every vertex between their ends; where a goal rules out branches, the navigated search below passes them in one move.
 
 ## The navigated search
 

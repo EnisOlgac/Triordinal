@@ -349,6 +349,39 @@ namespace DirectedTrees.TwoLists {
         /// </summary>
         public string? NextInQ1(string node) => NextInQ1(Require(node))?.Name;
 
+        /// <summary>
+        /// The vertex after v in Q1 (qq = 1, the default) or Q2 (qq = 2), or null after the last vertex:
+        /// one step of an iteration along the tree. Passes over closing cells. Any number of such indices
+        /// can be held at once (i, j, k). An EulerTree keeps only Q1.
+        /// </summary>
+        public string? Next(string v, int qq = 1) => Next(Require(v), qq)?.Name;
+
+        public DNode? Next(DNode v, int qq = 1) {
+            Own(v);
+            var (q, c) = CellIn(v, qq);
+            c = c.Next!;
+            while (c.Name == null) c = c.Next!;
+            return c == q.LastCell ? null : c.Node as DNode;
+        }
+
+        /// <summary>The vertex before v in Q1 (qq = 1) or Q2 (qq = 2), or null before the first vertex. See <see cref="Next(string, int)"/>.</summary>
+        public string? Prev(string v, int qq = 1) => Prev(Require(v), qq)?.Name;
+
+        public DNode? Prev(DNode v, int qq = 1) {
+            Own(v);
+            var (q, c) = CellIn(v, qq);
+            c = c.Prev!;
+            while (c.Name == null) c = c.Prev!;
+            return c == q.FirstCell ? null : c.Node as DNode;
+        }
+
+        private (DList, DList.Cell) CellIn(DNode v, int qq) => qq switch {
+            1 => (_q1, v.C1),
+            2 when !Single => (_q2!, v.C2),
+            2 => throw new ArgumentException("an EulerTree keeps only Q1 (qq = 1)", nameof(qq)),
+            _ => throw new ArgumentException("qq must be 1 (Q1) or 2 (Q2)", nameof(qq)),
+        };
+
         public DNode? NextInQ1(DNode node) {
             Own(node);
             var c = node.C1.Next!;

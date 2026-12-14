@@ -496,6 +496,22 @@ class DTree:
             return _lt(v.c, last.c.next)
         return _lt(v.c, self._delimiter(u))  # 5
 
+    def next(self, v, qq: int = 1) -> Optional[str]:
+        """The vertex after ``v`` in Q1, as a name, or None after the last vertex: one step of an
+        iteration along the tree, O(1). ``qq`` selects the list; DTree 3.0 keeps only Q1 (``qq=1``).
+        Any number of such indices can be held at once (``i``, ``j``, ``k``)."""
+        if qq != 1:
+            raise ValueError("DTree 3.0 keeps only Q1 (qq=1)")
+        c = self._node(v).c.next
+        return None if c is self._q.last else c.name
+
+    def prev(self, v, qq: int = 1) -> Optional[str]:
+        """The vertex before ``v`` in Q1, as a name, or None before the first vertex. See ``next``."""
+        if qq != 1:
+            raise ValueError("DTree 3.0 keeps only Q1 (qq=1)")
+        c = self._node(v).c.prev
+        return None if c is self._q.first else c.name
+
     def can_not_reach(self, u, v) -> bool:
         return not self.can_reach(u, v)
 
