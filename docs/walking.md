@@ -1,6 +1,6 @@
 # Walking Along Q1: Iteration and the Navigated Walk
 
-*New in 3.2.0, in DTree 3.0, EulerTree and DTree 2.x (two lists), Python and C#.*
+*New in 3.2.0, in DTree 3.0, EulerTree and DTree 2.x (two lists), Python and C#; `next`, `prev`, `is_left_of` and `is_right_of` with `qq` new in 3.3.0.*
 
 Nothing in the encoding is traversed. A traversal follows the links of a tree: at every branching it chooses a link, and it has to remember where to return (a stack, recursion, or a climb along the parent links). The encoding never does that.
 
