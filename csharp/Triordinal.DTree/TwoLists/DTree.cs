@@ -349,6 +349,53 @@ namespace DirectedTrees.TwoLists {
         /// </summary>
         public string? NextInQ1(string node) => NextInQ1(Require(node))?.Name;
 
+        /// <summary>
+        /// The vertex after v in the projection Q1 (qq = 1, the default) or Q2 (qq = 2), or null after the
+        /// last vertex: one step of an iteration along the projection; a tree itself has no next vertex. Passes over closing cells. Any number of such indices
+        /// can be held at once (i, j, k). An EulerTree keeps only Q1.
+        /// </summary>
+        public string? Next(string v, int qq = 1) => Next(Require(v), qq)?.Name;
+
+        public DNode? Next(DNode v, int qq = 1) {
+            Own(v);
+            var (q, c) = CellIn(v, qq);
+            c = c.Next!;
+            while (c.Name == null) c = c.Next!;
+            return c == q.LastCell ? null : c.Node as DNode;
+        }
+
+        /// <summary>The vertex before v in Q1 (qq = 1) or Q2 (qq = 2), or null before the first vertex. See <see cref="Next(string, int)"/>.</summary>
+        public string? Prev(string v, int qq = 1) => Prev(Require(v), qq)?.Name;
+
+        public DNode? Prev(DNode v, int qq = 1) {
+            Own(v);
+            var (q, c) = CellIn(v, qq);
+            c = c.Prev!;
+            while (c.Name == null) c = c.Prev!;
+            return c == q.FirstCell ? null : c.Node as DNode;
+        }
+
+        /// <summary>a comes before b in Q1 (qq = 1, the default) or Q2 (qq = 2), by comparing their positions: O(1), the basic operation of DList. An EulerTree keeps only Q1.</summary>
+        public bool IsLeftOf(string a, string b, int qq = 1) => IsLeftOf(Require(a), Require(b), qq);
+
+        public bool IsLeftOf(DNode a, DNode b, int qq = 1) {
+            Own(a);
+            Own(b);
+            return DList.Less(CellIn(a, qq).Item2, CellIn(b, qq).Item2);
+        }
+
+        /// <summary>a comes after b in Q1 (qq = 1) or Q2 (qq = 2). See <see cref="IsLeftOf(string, string, int)"/>.</summary>
+        public bool IsRightOf(string a, string b, int qq = 1) => IsLeftOf(b, a, qq);
+
+        public bool IsRightOf(DNode a, DNode b, int qq = 1) => IsLeftOf(b, a, qq);
+
+        private (DList, DList.Cell) CellIn(DNode v, int qq) => qq switch {
+            1 => (_q1, v.C1),
+            2 when !Single => (_q2!, v.C2),
+            2 => throw new ArgumentException("an EulerTree keeps only Q1 (qq = 1)", nameof(qq)),
+            _ => throw new ArgumentException("qq must be 1 (Q1) or 2 (Q2)", nameof(qq)),
+        };
+
         public DNode? NextInQ1(DNode node) {
             Own(node);
             var c = node.C1.Next!;

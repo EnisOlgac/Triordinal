@@ -65,7 +65,7 @@ A new kid goes into `Q1` directly after its parent when it is the first kid, dir
 
 ## Background and Prior Art
 
-`Q1` is the pre-order of a left-to-right depth-first traversal. That ancestry in a tree can be decided by comparing pre- and post-order positions is classical (Dietz, 1982); the plane they span is the pre/post plane of the XPath Accelerator (Grust, 2002), in which the staircase join (Grust, van Keulen & Teubner, 2003) evaluates queries over sets of context nodes, pruning a set to its topmost members as `UMin` does. Maintaining positions in a list under insertions is the order-maintenance problem (Dietz & Sleator, 1987; Bender, Cole, Demaine, Farach-Colton & Zito, 2002); DTree uses rational positions instead (see below) and borrows the density rule of Bender et al. for its rare renumbering.
+`Q1` is built by insertion: each new vertex is placed at a point known in advance (directly after its parent as its first kid, before its right sibling, or before its parent's delimiter as its last kid). A depth-first search also gives a pre-order, but it is generated from the links in one run, with the order of each vertex's successors chosen by whoever runs it, and it ranks the vertices by their place in the sequence of that run: inserting a vertex changes the rank of every vertex after it, and finding where it goes needs a traversal. After a change the order has to be generated again or patched, and patched twice it is no longer canonical. In DTree each vertex carries a [position](#positions), a number whose order is the order of the vertices, and no other vertex's position changes when a vertex is inserted; a vertex's place in the sequence is never needed (it could be found only by counting from the beginning). No traversal is needed, neither at creation, nor at an update, nor in retrieval: building and changing `Q1` places vertices at points known in advance, and every question is answered by comparing positions or by iterating along `Q1`. That ancestry in a tree can be decided by comparing pre- and post-order positions is classical (Dietz, 1982); the plane they span is the pre/post plane of the XPath Accelerator (Grust, 2002), in which the staircase join (Grust, van Keulen & Teubner, 2003) evaluates queries over sets of context nodes, pruning a set to its topmost members as `UMin` does. Maintaining positions in a list under insertions is the order-maintenance problem (Dietz & Sleator, 1987; Bender, Cole, Demaine, Farach-Colton & Zito, 2002); DTree uses rational positions instead (see below) and borrows the density rule of Bender et al. for its rare renumbering.
 
 The usual encodings store the end of every block: as a post-order number, as a second list (DTree 2.x's `Q2`), or as a closing position (the Euler tour). DTree 3.0 stores no end; the end of a block is the next sibling's cell, found from the vertices. The insertion points of a new node are known in advance (see the [paper](#paper)), so every structural change is local, and no traversal ever has to be recomputed.
 
@@ -78,6 +78,8 @@ The usual encodings store the end of every block: as a post-order number, as a s
 - T. Grust, M. van Keulen, J. Teubner. Staircase join: teach a relational DBMS to watch its (axis) steps. *VLDB 2003*, 524–535. doi:10.1016/B978-012722442-8/50053-7.
 
 ### Positions
+
+In DTree and DList, a *position* is relative, not absolute. Elsewhere a position is usually absolute: a place in the sequence, counted from the beginning. Here it is the number a cell carries, and only the comparison of two positions carries meaning: the order of two positions is the order of their cells. The place of a cell in the sequence could be found only by counting from the beginning, and it is never needed.
 
 Positions are fractions, developed independently by the author. A new node gets the *mediant* (a+c)/(b+d) of its neighbors a/b and c/d (the Stern–Brocot construction), which always lies strictly between them, so inserting a node normally moves no other node. Repeated insertion into the same gap—a node with many children, or growth at either end of a list—keeps positions at O(log n) bits: 17 bits for a star of 100,000 children. Only insertions that alternate between the two halves of a gap make denominators grow (like Fibonacci numbers); only when a new position can no longer be stored is a small surrounding region renumbered with simple fractions, larger regions being required to be sparser, as in Bender et al. Rational labels as such are known (floating-point intervals, Amagasa et al., 2003; nested intervals with Farey fractions, Tropashko, 2005).
 
@@ -112,7 +114,7 @@ The earlier benchmarks (`python -m triordinal.dtree.bench`, `-- bench`) compare 
 - Dynamic operations: `insert`, `insert_first`, `insert_before`, `insert_after`, `delete` (kids move up), `delete_subtree`, `cut_n_paste` (move a subtree)
 - Structural queries: parent, children, ancestry, depth, path to the root, subtree
 - And/or queries on the topology with constructed nodes VMin, VMax, UMin and UMax, built for the query at hand (see below)
-- Walking along the tree: a walker moves along `Q1` (next, previous, past a block, up), and the navigated search enters only the blocks that may hold the goal (see below)
+- Walking along `Q1`: a walker moves along `Q1` (next, previous, past a block, up), and the navigated search enters only the blocks that may hold the goal (see below)
 - Rational positions (the default) or integer positions (`positions="integer"`)
 - Single-rooted directed tree; no duplicate nodes; no limit on depth or width
 
@@ -140,9 +142,9 @@ t.umin(["B", "D"]).reached_by_some("C")    # True: B reaches C
 
 In C#: `t.VMin(nodes).ReachesAll(u)`, `t.VMax(nodes).ReachesSome(u)`, `t.UMax(nodes).ReachedByAll(v)`, `t.UMin(nodes).ReachedBySome(v)` and `t.UMin(nodes).Covering(v)`, with names or node handles.
 
-## Walking Along the Tree
+## Walking Along Q1
 
-`Q1` is built once and stays; a walk is an iteration on it, not a chain rebuilt for each question. `tree.walk(start)` gives a cursor that the user moves forward, backward, past a whole block or up to the parent; at every step the user can ask where the goal lies and choose the next move. `tree.search(start, holds, accept)` is the navigated walk: it enters a vertex's block only if the goal may lie in it, and skips every other block whole. Given as a constructed node (`holds=tree.vmax(goals)`), the goal costs O(1) amortized per step.
+Nothing is traversed. `Q1` is built once and stays; moving along the tree is an iteration along this projection of it (a tree itself has no absolute ranking, so next and previous are taken in a projection, `Q1` or `Q2`, whether the order comes from a traversal or is kept for iteration), from one position to the next or the previous, and at every position it is known, for any vertex of the tree, whether that vertex can be reached from there. That is the navigated walk: the goal guides every step, with no branching to choose and no way back to remember. Other representations cannot do this: a tree with parent, child and sibling links has to traverse (choose a link at every branching, keep a stack or climb back); pre/post numbers need a traversal to be computed and again after every change; and incremental methods need a traversal to find where a new vertex goes. DTree builds `Q1` by insertion at points known in advance, so it only iterates. `t.next(v)` and `t.prev(v)` step from a vertex to the next or previous one in `Q1` (in the two-list DTree, `qq=2` steps along `Q2`), so tree operations are written as loops with indices `i`, `j`, `k`, as over an array ([examples](docs/walking.md#tree-operations-as-loops)). `tree.walk(start)` gives a cursor that the user moves forward or backward and, as shortcuts that use the tree's own links, past the rest of a subtree or up to the parent. `tree.search(start, holds, accept)` is the navigated search: it stops only at vertices whose subtree may hold the goal and passes every other subtree in one move. Given as a constructed node (`holds=tree.vmax(goals)`), the goal costs O(1) amortized per step.
 
 The navigated search pays off where the tree is built on purpose, as decision trees and taxonomies are: in a tree with ten kids per vertex over four levels (11,111 vertices), finding the leaf for one path visits 41 vertices in 35 µs (Python), against 3,155 µs for a walk over every vertex and 479 µs for a copy of `Q1`. Where nothing can be pruned, iterate `Q1` directly. Guidance on choosing, and measurements: [`docs/walking.md`](docs/walking.md).
 
@@ -246,8 +248,8 @@ The author's original C# prototype (with the WPF viewer on top of it) is include
 ## Documentation
 
 - [API reference (Markdown)](docs/API.md)
-- [Walking along the tree](docs/walking.md)—the walker and the navigated search, when to use which, measurements
-- [One list and two lists](docs/one-and-two-lists.md)—containment and topology, where the next branch begins, navigated traversal; the way to DTree 3.0
+- [Walking along Q1](docs/walking.md)—the walker and the navigated search, when to use which, measurements
+- [One list and two lists](docs/one-and-two-lists.md)—containment and topology, where the next branch begins, navigated iteration; the way to DTree 3.0
 - [And/or queries on the topology](docs/and-or-queries.md)—constructed nodes, with a comparison to classical doubly linked trees and measurements (DTree 2.x)
 - [The parent walk's home ground](docs/parent-walk.md)—where a classical parent walk is enough, where it is not, and a tree-view use case (DTree 2.x)
 - [API reference of DTree 2.0 (PDF)](docs/User.Doc.pdf)—LaTeX source: [`docs/User.Doc.tex`](docs/User.Doc.tex)

@@ -57,7 +57,9 @@ A classical tree with parent, child and sibling links has constant-time operatio
 
 Where the classical tree is enough, and where it is not, is measured in [the parent walk's home ground](parent-walk.md).
 
-## Blind and navigated traversal
+## Blind and navigated iteration
+
+None of what follows is a traversal. A traversal chooses a link at every branching and has to remember its way back; the encoded trees move along `Q1` by iteration, from one position to the next or the previous, and at every position they know, for any node, whether it can be reached from there.
 
 **Upward**, toward the root, there is nothing to choose: every node has one parent. A classical tree climbs its parent links; to learn whether *u* is an ancestor of *v*, it climbs from *v* until it meets *u* or reaches the root, and knows the answer only on arrival. The encoded trees know it before the first step: two comparisons.
 

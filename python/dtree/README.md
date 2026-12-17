@@ -57,6 +57,8 @@ DTree 3.0 is not compatible with 2.x. The earlier encodings remain in the packag
 | `VMin`, `VMax`, `UMin`, `UMax` (of nodes) | `vmin`, `vmax`, `umin`, `umax` |
 | `ReachesAll`, `ReachesSome` | `reaches_all`, `reaches_some` |
 | `ReachedByAll`, `ReachedBySome`, `Covering` | `reached_by_all`, `reached_by_some`, `covering` |
+| `IsLeftOf(a, b, qq = 1)`, `IsRightOf(a, b, qq = 1)` | `is_left_of(a, b, qq=1)`, `is_right_of(a, b, qq=1)`: *a* before (after) *b* in Q1 (`qq=2`: Q2) |
+| `Next(v, qq = 1)`, `Prev(v, qq = 1)` | `next(v, qq=1)`, `prev(v, qq=1)`: one step along the projection Q1 (`qq=2`: Q2, two-list DTree only) |
 | `Walk(start)`: `Next`, `Prev`, `Skip`, `Up`, `Node`, `Handle` | `walk(start=None)`: `next`, `prev`, `skip`, `up`, `node`, `handle` |
 | `Search(start, holds, accept)`, `Search(start, goal, accept)` | `search(start=None, holds=None, accept=None)`; `holds` a test or a constructed node |
 | `RenumberCount` | `renumber_count` |

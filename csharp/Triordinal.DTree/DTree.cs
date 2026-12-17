@@ -458,6 +458,45 @@ namespace DirectedTrees {
 
         public bool CanNotReach(DNode u, DNode v) => !CanReach(u, v);
 
+        /// <summary>
+        /// The vertex after v in the projection Q1, or null after the last vertex: one step of an iteration
+        /// along the projection, O(1); a tree itself has no next vertex. qq selects the list; DTree 3.0 keeps only Q1 (qq = 1). Any number of such indices
+        /// can be held at once (i, j, k).
+        /// </summary>
+        public string? Next(string v, int qq = 1) => Next(Require(v), qq)?.Name;
+
+        public DNode? Next(DNode v, int qq = 1) {
+            CheckQq(qq);
+            var c = Own(v).C.Next!;
+            return c == _q.LastCell ? null : (DNode)c.Node!;
+        }
+
+        /// <summary>The vertex before v in Q1, or null before the first vertex. See <see cref="Next(string, int)"/>.</summary>
+        public string? Prev(string v, int qq = 1) => Prev(Require(v), qq)?.Name;
+
+        public DNode? Prev(DNode v, int qq = 1) {
+            CheckQq(qq);
+            var c = Own(v).C.Prev!;
+            return c == _q.FirstCell ? null : (DNode)c.Node!;
+        }
+
+        /// <summary>a comes before b in Q1, by comparing their positions: O(1), the basic operation of DList. qq selects the list; DTree 3.0 keeps only Q1 (qq = 1).</summary>
+        public bool IsLeftOf(string a, string b, int qq = 1) => IsLeftOf(Require(a), Require(b), qq);
+
+        public bool IsLeftOf(DNode a, DNode b, int qq = 1) {
+            CheckQq(qq);
+            return DList.Less(Own(a).C, Own(b).C);
+        }
+
+        /// <summary>a comes after b in Q1. See <see cref="IsLeftOf(string, string, int)"/>.</summary>
+        public bool IsRightOf(string a, string b, int qq = 1) => IsLeftOf(b, a, qq);
+
+        public bool IsRightOf(DNode a, DNode b, int qq = 1) => IsLeftOf(b, a, qq);
+
+        private static void CheckQq(int qq) {
+            if (qq != 1) throw new ArgumentException("DTree 3.0 keeps only Q1 (qq = 1)", nameof(qq));
+        }
+
         public bool IsAncestor(string u, string v) => CanReach(u, v);
 
         public bool IsAncestor(DNode u, DNode v) => CanReach(u, v);
