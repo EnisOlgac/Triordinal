@@ -2,7 +2,9 @@
 
 All versions are archived on Zenodo, each with its own DOI: Triordinal from 2.0.0 under doi:10.5281/zenodo.23760809, DTree 1.0.0 to 1.8.0 under doi:10.5281/zenodo.23395710.
 
-## Unreleased
+## 3.3.0 (2026-12-17)
+
+All packages move to 3.3.0; `triordinal-dtree` 3.3.0 needs `triordinal-dlist` 3.3.0. DList's code is unchanged.
 
 **Index-style iteration.** New in DTree 3.0, EulerTree and DTree 2.x, Python and C#: `next(v, qq=1)` and `prev(v, qq=1)` (C# `Next(v, qq = 1)`, `Prev(v, qq = 1)`, with names or handles): the vertex after or before `v` in the projection Q1, or None (null) at the end, O(1); a tree itself has no absolute ranking, so next and previous are taken in a projection of it, not in the tree (Enis Olgac). Any number of such indices can be held at once, so tree operations are written as loops with `i`, `j`, `k`, as over an array (Enis Olgac: new users should be able to code tree operations in a navigated framework like index loops). The optional `qq` selects the list, as in DGraph: 2 steps along Q2 in the two-list DTree; DTree 3.0 and EulerTree keep only Q1 and raise `ValueError` (C# `ArgumentException`). Also `is_left_of(a, b, qq=1)` and `is_right_of(a, b, qq=1)` (C# `IsLeftOf`, `IsRightOf`): *a* before (after) *b* in Q1 or, with `qq=2`, in Q2, the comparison of two positions, the basic operation of DList, now on the trees. Tests: `python/dtree/tests/test_next_prev.py`, C# `NextPrevTests.cs`.
 
