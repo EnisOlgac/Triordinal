@@ -114,7 +114,7 @@ The earlier benchmarks (`python -m triordinal.dtree.bench`, `-- bench`) compare 
 - Dynamic operations: `insert`, `insert_first`, `insert_before`, `insert_after`, `delete` (kids move up), `delete_subtree`, `cut_n_paste` (move a subtree)
 - Structural queries: parent, children, ancestry, depth, path to the root, subtree
 - And/or queries on the topology with constructed nodes VMin, VMax, UMin and UMax, built for the query at hand (see below)
-- Walking along the tree: a walker moves along `Q1` (next, previous, past a block, up), and the navigated search enters only the blocks that may hold the goal (see below)
+- Walking along `Q1`: a walker moves along `Q1` (next, previous, past a block, up), and the navigated search enters only the blocks that may hold the goal (see below)
 - Rational positions (the default) or integer positions (`positions="integer"`)
 - Single-rooted directed tree; no duplicate nodes; no limit on depth or width
 
@@ -142,7 +142,7 @@ t.umin(["B", "D"]).reached_by_some("C")    # True: B reaches C
 
 In C#: `t.VMin(nodes).ReachesAll(u)`, `t.VMax(nodes).ReachesSome(u)`, `t.UMax(nodes).ReachedByAll(v)`, `t.UMin(nodes).ReachedBySome(v)` and `t.UMin(nodes).Covering(v)`, with names or node handles.
 
-## Walking Along the Tree
+## Walking Along Q1
 
 Nothing is traversed. `Q1` is built once and stays; moving along the tree is an iteration along this projection of it (a tree itself has no absolute ranking, so next and previous are taken in a projection, `Q1` or `Q2`, whether the order comes from a traversal or is kept for iteration), from one position to the next or the previous, and at every position it is known, for any vertex of the tree, whether that vertex can be reached from there. That is the navigated walk: the goal guides every step, with no branching to choose and no way back to remember. Other representations cannot do this: a tree with parent, child and sibling links has to traverse (choose a link at every branching, keep a stack or climb back); pre/post numbers need a traversal to be computed and again after every change; and incremental methods need a traversal to find where a new vertex goes. DTree builds `Q1` by insertion at points known in advance, so it only iterates. `t.next(v)` and `t.prev(v)` step from a vertex to the next or previous one in `Q1` (in the two-list DTree, `qq=2` steps along `Q2`), so tree operations are written as loops with indices `i`, `j`, `k`, as over an array ([examples](docs/walking.md#tree-operations-as-loops)). `tree.walk(start)` gives a cursor that the user moves forward or backward and, as shortcuts that use the tree's own links, past the rest of a subtree or up to the parent. `tree.search(start, holds, accept)` is the navigated search: it stops only at vertices whose subtree may hold the goal and passes every other subtree in one move. Given as a constructed node (`holds=tree.vmax(goals)`), the goal costs O(1) amortized per step.
 
@@ -248,7 +248,7 @@ The author's original C# prototype (with the WPF viewer on top of it) is include
 ## Documentation
 
 - [API reference (Markdown)](docs/API.md)
-- [Walking along the tree](docs/walking.md)—the walker and the navigated search, when to use which, measurements
+- [Walking along Q1](docs/walking.md)—the walker and the navigated search, when to use which, measurements
 - [One list and two lists](docs/one-and-two-lists.md)—containment and topology, where the next branch begins, navigated iteration; the way to DTree 3.0
 - [And/or queries on the topology](docs/and-or-queries.md)—constructed nodes, with a comparison to classical doubly linked trees and measurements (DTree 2.x)
 - [The parent walk's home ground](docs/parent-walk.md)—where a classical parent walk is enough, where it is not, and a tree-view use case (DTree 2.x)

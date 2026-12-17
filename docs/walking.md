@@ -1,4 +1,4 @@
-# Walking Along the Tree: Iteration and the Navigated Walk
+# Walking Along Q1: Iteration and the Navigated Walk
 
 *New in 3.2.0, in DTree 3.0, EulerTree and DTree 2.x (two lists), Python and C#.*
 
@@ -10,16 +10,16 @@ Q1 is built by insertion instead: each new vertex is placed when it is inserted,
 
 No traversal is needed, neither at creation, nor at an update, nor in retrieval: building and changing Q1 places vertices at points known in advance, and every question is answered by comparing positions or by iterating along Q1. Moving along the tree is therefore an iteration along a projection of it, Q1 (or Q2 in the two-list DTree): from a vertex *i* to the next one, *i* + 1, or the previous one, *i* − 1, in that projection, with nothing to choose and nothing to return to. A tree itself has no absolute ranking and no next vertex; next and previous are taken in a projection. That holds for a traversal as well: the order in which it visits the vertices is a projection of the tree, not the tree. This is what other representations cannot give: a tree with parent, child and sibling links has to traverse; pre/post numbers need a traversal to be computed and again after every change; and incremental methods need a traversal to find where a new vertex goes. DTree builds Q1 by insertion at points known in advance, so it only iterates.
 
-At every step, two things are known:
+Everything on this page is stated in a projection: Q1 unless Q2 is named. At every step along Q1, two things are known:
 
-- **Whether *i* and *i* + 1 are connected.** *i* + 1 is *i*'s first kid exactly when *i* reaches *i* + 1; otherwise *i* is a leaf and *i* + 1 begins the next branch of one of *i*'s ancestors.
+- **Whether *i* and *i* + 1 are connected in Q1.** *i* + 1 is *i*'s first kid (left to right) exactly when *i* reaches *i* + 1; otherwise *i* is a leaf and *i* + 1 begins the next branch of one of *i*'s ancestors.
 - **For any vertex *j* of the tree, not only the neighbours, whether *i* reaches *j*.** In DTree 2.x this is two comparisons (*i* precedes *j* in Q1 and in Q2); in DTree 3.0 and EulerTree it is a comparison of *j* with the end of *i*'s block.
 
 So the goal guides every step: at each step the walk knows whether the goal can still be reached from there. This is the navigated walk. The path from a vertex *u* to a target *t*, for example, consists of the positions between *u* and *t* in Q1 that reach *t*, each found by one test.
 
 Blocks (a vertex's subtree, which is the stretch of Q1 the vertex reaches) are derived from these tests; they are not what the iteration works on. Q1 is built once and stays; nothing is copied and no chain is built, and each walk goes along Q1 anew.
 
-The walker below offers this iteration, `next` and `prev`, and on top of it two shortcuts that use the tree's own links: `skip`, which moves past the rest of a vertex's subtree in one move, and `up`, which moves to the parent. They are conveniences, not part of the iteration.
+The walker below offers this iteration along Q1, `next` and `prev`, and on top of it two shortcuts that use the tree's own links: `skip`, which moves past the rest of a vertex's subtree in one move, and `up`, which moves to the parent. They are conveniences, not part of the iteration.
 
 ## The walker
 
@@ -43,7 +43,7 @@ Because moving along the tree is an iteration along a projection, tree operation
 
 The examples use the tree from the example at the end of this page, with one more vertex, `alps` under `hiking`; Q1 is start, indoor, reading, cooking, outdoor, hiking, alps, cycling.
 
-The leaves: *i* is a leaf exactly when *i* and *i* + 1 are not connected.
+The leaves: *i* is a leaf exactly when *i* and the next vertex in Q1, *i* + 1, are not connected.
 
 ```python
 def leaves(t):
@@ -58,7 +58,7 @@ def leaves(t):
 leaves(t)                              # ['reading', 'cooking', 'alps', 'cycling']
 ```
 
-The subtree of *u*, and where the next branch begins: step from *u* while *u* reaches the next vertex.
+The subtree of *u*, and where the next branch begins in Q1: step from *u* along Q1 while *u* reaches the next vertex.
 
 ```python
 def subtree(t, u):
@@ -71,7 +71,7 @@ def subtree(t, u):
 subtree(t, "indoor")                   # (['indoor', 'reading', 'cooking'], 'outdoor')
 ```
 
-The path from *u* to a target *k*: the vertices between them that reach *k*.
+The path from *u* to a target *k*: the vertices between them in Q1 that reach *k*.
 
 ```python
 def path(t, u, k):
@@ -85,7 +85,7 @@ def path(t, u, k):
 path(t, "start", "alps")               # ['start', 'outdoor', 'hiking', 'alps']
 ```
 
-Two indices at once: *i* runs through the subtree of `indoor`, *k* through the subtree of `outdoor`, side by side.
+Two indices at once: *i* runs along Q1 through the subtree of `indoor`, *k* through the subtree of `outdoor`, side by side.
 
 ```python
 i, k, pairs = t.next("indoor"), t.next("outdoor"), []
@@ -96,7 +96,7 @@ while i is not None and k is not None and t.can_reach("indoor", i) and t.can_rea
 pairs                                  # [('reading', 'hiking'), ('cooking', 'alps')]
 ```
 
-These loops pass every vertex between their ends; where a goal rules out branches, the navigated search below passes them in one move.
+In the two-list DTree the same loops run along Q2 with `qq=2`, where kids come right to left: there *i* + 1 is *i*'s last kid exactly when *i* reaches it. These loops pass every vertex between their ends; where a goal rules out branches, the navigated search below passes them in one move.
 
 ## The navigated search
 
@@ -114,7 +114,7 @@ The choice is the user's, and so is the responsibility for it. As a guide:
 1. **Is there something to prune?** The navigated search pays off when the goal rules out branches: answers to questions in a decision tree, attributes shared within a hierarchy, a set of targets that lie together. If every vertex has to be looked at anyway, the tree is not what the task needs; iterate Q1 directly (`q1`, or the blind walk).
 2. **Is the target known?** If the goal is a known vertex, walk its ancestry with the parent links (`path_to_root`, `up`): that is a lookup, not a search, and costs its depth. The navigated search is for goals that are conditions.
 3. **Can the goal be given as a constructed node?** Then give it so: it is the cheapest form. A test on single vertices is the general form, at its own cost per vertex.
-4. **Which variant?** All three walk and search alike. DTree 3.0 is the smallest and the fastest to build; a walker put on a deep vertex in a long chain computes its first end by climbing, once. EulerTree and DTree 2.x keep closing cells and so find any block's end in one step, at more memory per vertex. See the [README](../README.md#comparison-with-prior-art) for building, queries and memory.
+4. **Which variant?** All three walk and search along Q1 alike; only the two-list DTree also steps along Q2. DTree 3.0 is the smallest and the fastest to build; a walker put on a deep vertex in a long chain computes its first end by climbing, once. EulerTree and DTree 2.x keep closing cells and so find any block's end in one step, at more memory per vertex. See the [README](../README.md#comparison-with-prior-art) for building, queries and memory.
 
 ## Measurements
 
